@@ -4937,12 +4937,52 @@ ${scopeEpubCssToViewer(body)}
       let out = translatedText;
       const orig = originalText || '';
 
-      // Terjemahkan kata ganti "I" selalu sebagai "aku", jangan pernah diganti menjadi "ibu", "saya", atau lainnya
-      if (/\bI(?:'m|'ve|'ll|'d)?\b/.test(orig)) {
-        if (!/\b(mom|mommy|mother|mama|ma|woman|lady|madam|ma'am|mrs)\b/i.test(orig)) {
+      // Terjemahkan kata ganti "I" selalu sebagai "aku" dan "you" selalu sebagai "kamu", jangan pernah diganti menjadi "ibu", "saya", "Anda", atau lainnya
+      const hasI = /\bI(?:'m|'ve|'ll|'d)?\b/.test(orig);
+      const hasYou = /\byou(?:'re|'ve|'ll|'d)?\b/i.test(orig);
+      const hasYour = /\byour(?:s|self)?\b/i.test(orig);
+      const hasMotherWord = /\b(mom|mommy|mother|mama|ma|woman|lady|madam|ma'am|mrs)\b/i.test(orig);
+
+      if (!hasMotherWord) {
+        if (hasI && hasYou) {
+          out = out.replace(/\b(kepada|pada|untuk|buat|bagi|dengan|bersama|tentang|dari|oleh|melihat|menatap|memandang|memanggil|memberi|memberitahu|memberi tahu|mengajak|membantu|menolong|menunggu|mencintai|menyayangi|memeluk|mencium|menyentuh|memegang|melindungi|mengerti|memahami|mendengar|mendengarkan|menemani|tanya|kata|bilang)\s+ibu\b/gi, (_, p) => `${p} kamu`);
+          out = out.replace(/\bibu\b/gi, (m) => matchInitialCase(m, 'aku'));
+        } else if (hasYou) {
+          out = out.replace(/\bibu\b/gi, (m) => matchInitialCase(m, 'kamu'));
+        } else if (hasI) {
           out = out.replace(/\bibu\b/gi, (m) => matchInitialCase(m, 'aku'));
         }
+      }
+
+      const hasMy = /\b(my|mine)\b/i.test(orig);
+      if (hasMy) {
+        const nonNounBeforeMy = new Set([
+          'kepada','pada','untuk','buat','bagi','dengan','bersama','tentang','mengenai','dari','oleh','tanpa','seperti','bagaikan','selain','melawan','menuju','dekat','depan','belakang','samping','sebelah','atas','bawah','antara','dalam','luar','ke','di','sama',
+          'karena','sebab','jika','kalau','bila','saat','ketika','waktu','sebelum','sesudah','setelah','selama','sampai','hingga','agar','supaya','bahwa','yang','dan','atau','tapi','tetapi','namun','sedangkan','sementara','meski','meskipun','walau','walaupun',
+          'kini','sekarang','tadi','nanti','besok','kemarin','lalu','kemudian','maka','jadi','segera','langsung','tiba-tiba','perlahan','pelan-pelan','diam-diam','kadang','sering','selalu','jarang','akhirnya','sebenarnya','ternyata','biasanya',
+          'adalah','ialah','merupakan','menjadi','akan','sedang','telah','sudah','belum','pernah','masih','baru','hanya','cuma','juga','pun','tidak','bukan','jangan','tak','tiada','bisa','dapat','mampu','harus','wajib','perlu','butuh','mau','ingin','hendak',
+          'suka','cinta','benci','tahu','kenal','ingat','lupa','pikir','rasa','lihat','dengar','bilang','berkata','ucap','tanya','jawab','buat','membuat','melihat','menatap','memandang','memanggil','memberi','memberitahu','mengajak','mengikuti','meninggalkan',
+          'membantu','menolong','menunggu','mencari','menemukan','mengenal','mencintai','menyayangi','membenci','memeluk','mencium','menyentuh','memegang','menarik','mendorong','memukul','menampar','menyakiti','melindungi','menyelamatkan','mengerti','memahami',
+          'mempercayai','menghormati','mengagumi','menghindari','mengabaikan','melupakan','mengingat','mengira','menganggap','menjadikan','mengizinkan','melarang','memaksa','meminta','menyuruh','menawarkan','menanyai','menjawab','mendengar','mendengarkan',
+          'merasakan','mengganggu','mengejutkan','menenangkan','menghibur','memperhatikan','menemani','mengantar','menjemput','menyerang','menangkap','melepas','melepaskan','membawa','mengambil','mengirim','menulis','membaca','membuka','menutup',
+          'menggunakan','memakai','memilih','menolak','menerima','mengaku','mengakui','menyadari','menyesal','menghubungi','menghadapi','menghampiri','mendekati','menjauhi','pergi','datang','pulang','kembali','masuk','keluar','duduk','berdiri','tidur','bangun',
+          'berlari','berjalan','tersenyum','menangis','tertawa','diam','berhenti','mulai','selesai','menang','kalah',
+          'ini','itu','sini','situ','sana','apa','siapa','mana','kapan','mengapa','bagaimana','berapa','semua','sendiri','lagi','saja','sekali','sangat','terlalu','lebih','paling','agak','cukup','hampir','memang','sungguh','benar','mungkin','pasti','tentu','ya','oh','ah','eh','hei','hai','halo','maaf','tolong'
+        ]);
+        out = out.replace(/\b([a-zA-Z\u00C0-\u024F]{2,}(?:-[a-zA-Z\u00C0-\u024F]{2,})?)\s+(?:saya|aku)\b/gi, (full, word) => {
+          const lw = word.toLowerCase();
+          if (nonNounBeforeMy.has(lw) || lw.endsWith('nya') || lw.startsWith('me') || lw.startsWith('ber') || lw.startsWith('di') || lw.startsWith('ter')) {
+            return full;
+          }
+          return `${word}ku`;
+        });
+      }
+
+      if (hasI) {
         out = out.replace(/\bsaya\b/gi, (m) => matchInitialCase(m, 'aku'));
+      }
+      if (hasYou || hasYour) {
+        out = out.replace(/\b(anda|engkau|kau)\b/gi, (m) => matchInitialCase(m, 'kamu'));
       }
 
       if (/\btight(ly|er|est)?\b/i.test(orig)) {
@@ -5133,21 +5173,44 @@ ${scopeEpubCssToViewer(body)}
       return chunks.filter(Boolean);
     }
 
-    async function fetchGoogleTranslateText(text, targetLang, signal) {
+    function hasStrayAsianScript(translated, original, targetLang) {
+      if (!translated) return false;
+      const tgt = (targetLang || '').toLowerCase();
+      if (tgt === 'ko' || tgt === 'ja' || tgt.startsWith('zh')) return false;
+      const asianRx = /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F\u4E00-\u9FFF\u3400-\u4DBF\u3040-\u309F\u30A0-\u30FF]/;
+      if (!asianRx.test(translated)) return false;
+      if (original && asianRx.test(original)) return false;
+      return true;
+    }
+
+    function resolveBookSourceLang(text, targetLang, explicitSrc = null) {
+      if (explicitSrc && explicitSrc !== 'auto' && explicitSrc !== targetLang) return explicitSrc;
+      const rawLang = (viewer && viewer.getAttribute('lang')) ? viewer.getAttribute('lang').split(/[-_]/)[0].toLowerCase() : '';
+      if (rawLang && rawLang !== 'und' && rawLang !== 'auto' && rawLang !== targetLang && /^[a-z]{2,3}$/.test(rawLang)) {
+        return rawLang;
+      }
+      if (text && !/[\uAC00-\uD7AF\u4E00-\u9FFF\u3040-\u30FF\u0600-\u06FF\u0400-\u04FF]/.test(text) && targetLang !== 'en') {
+        return 'en';
+      }
+      return 'auto';
+    }
+
+    async function fetchGoogleTranslateText(text, targetLang, signal, explicitSrc = null) {
       if (!text || !text.trim()) return text;
       const errors = [];
+      const srcLang = resolveBookSourceLang(text, targetLang, explicitSrc);
 
       // 1. Google Translate Neural (GTX, WebApp, AT)
       const gClients = ['gtx', 'webapp', 'at'];
       for (const cl of gClients) {
         try {
-          const url = `https://translate.googleapis.com/translate_a/single?client=${cl}&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;
+          const url = `https://translate.googleapis.com/translate_a/single?client=${cl}&sl=${encodeURIComponent(srcLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;
           const res = await fetch(url, { signal });
           if (res.ok) {
             const data = await res.json();
             if (Array.isArray(data) && Array.isArray(data[0])) {
               const joined = data[0].map(seg => (Array.isArray(seg) && seg[0]) ? seg[0] : '').join('');
-              if (joined.trim()) return joined;
+              if (joined.trim() && !hasStrayAsianScript(joined, text, targetLang)) return joined;
             }
           }
           errors.push(`${cl}:${res.status}`);
@@ -5159,15 +5222,17 @@ ${scopeEpubCssToViewer(body)}
 
       // 2. Google Translate Chrome Extension endpoint
       try {
-        const url2 = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=${encodeURIComponent(targetLang)}&q=${encodeURIComponent(text)}`;
+        const url2 = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${encodeURIComponent(srcLang)}&tl=${encodeURIComponent(targetLang)}&q=${encodeURIComponent(text)}`;
         const res2 = await fetch(url2, { signal });
         if (res2.ok) {
           const data2 = await res2.json();
           if (Array.isArray(data2)) {
-            if (typeof data2[0] === 'string') return data2[0];
-            if (Array.isArray(data2[0]) && typeof data2[0][0] === 'string') {
-              return data2.map(item => Array.isArray(item) ? item[0] : item).join('');
+            let out2 = '';
+            if (typeof data2[0] === 'string') out2 = data2[0];
+            else if (Array.isArray(data2[0]) && typeof data2[0][0] === 'string') {
+              out2 = data2.map(item => Array.isArray(item) ? item[0] : item).join('');
             }
+            if (out2.trim() && !hasStrayAsianScript(out2, text, targetLang)) return out2;
           }
         }
         errors.push(`c5:${res2.status}`);
@@ -5186,11 +5251,11 @@ ${scopeEpubCssToViewer(body)}
       ];
       for (const host of lingvaHosts) {
         try {
-          const url3 = `${host}/api/v1/auto/${encodeURIComponent(lingvaTarget)}/${encodeURIComponent(text)}`;
+          const url3 = `${host}/api/v1/${encodeURIComponent(srcLang)}/${encodeURIComponent(lingvaTarget)}/${encodeURIComponent(text)}`;
           const res3 = await fetch(url3, { signal });
           if (res3.ok) {
             const data3 = await res3.json();
-            if (data3 && typeof data3.translation === 'string' && data3.translation.trim()) {
+            if (data3 && typeof data3.translation === 'string' && data3.translation.trim() && !hasStrayAsianScript(data3.translation, text, targetLang)) {
               return data3.translation;
             }
           }
@@ -5203,12 +5268,12 @@ ${scopeEpubCssToViewer(body)}
 
       // 3b. SimplyTranslate (mesin Google Translate)
       try {
-        const url3b = `https://simplytranslate.org/api/translate/?engine=google&from=auto&to=${encodeURIComponent(targetLang)}&text=${encodeURIComponent(text)}`;
+        const url3b = `https://simplytranslate.org/api/translate/?engine=google&from=${encodeURIComponent(srcLang)}&to=${encodeURIComponent(targetLang)}&text=${encodeURIComponent(text)}`;
         const res3b = await fetch(url3b, { signal });
         if (res3b.ok) {
           const data3b = await res3b.json();
           const trText = data3b && (data3b.translated_text || data3b['translated-text']);
-          if (typeof trText === 'string' && trText.trim()) {
+          if (typeof trText === 'string' && trText.trim() && !hasStrayAsianScript(trText, text, targetLang)) {
             return trText;
           }
         }
@@ -5342,14 +5407,33 @@ ${scopeEpubCssToViewer(body)}
         if (!txtNode || txtNode.nodeType !== Node.TEXT_NODE || !txtNode.isConnected) return;
         if (txtNode.parentElement && txtNode.parentElement.closest('[data-glossary-wrap="true"], .notranslate')) return;
         const raw = txtNode.nodeValue;
-        if (!raw || raw.trim().length < 2) return;
+        if (!raw || raw.trim().length < 1) return;
+        const parentBlock = txtNode.parentElement ? txtNode.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li, blockquote, div') : null;
+        const parentSec = txtNode.parentElement ? txtNode.parentElement.closest('section') : null;
+        const origContext = (parentBlock && parentBlock._origBlockText)
+          ? parentBlock._origBlockText
+          : (parentSec && (parentSec._origSectionText || parentSec._origSectionHtml) ? (parentSec._origSectionText || parentSec._origSectionHtml) : '');
+
+        // Jika Google Translate Widget salah mendeteksi kata pendek lalu menghasilkan huruf Korea/Mandarin/Jepang, perbaiki otomatis dengan sl=en
+        if (hasStrayAsianScript(raw, origContext, targetLang) && parentBlock && !parentBlock._retryingStrayAsian) {
+          parentBlock._retryingStrayAsian = true;
+          const srcToFix = (parentBlock._origBlockText || '').trim();
+          if (srcToFix) {
+            fetchGoogleTranslateText(srcToFix, targetLang, null, resolveBookSourceLang(srcToFix, targetLang))
+              .then((fixedText) => {
+                if (!TranslationState.isTranslated || !parentBlock.isConnected || !fixedText) return;
+                parentBlock.classList.add('notranslate');
+                parentBlock.setAttribute('translate', 'no');
+                applyTranslatedTextToBlock(parentBlock, fixedText, targetLang);
+              })
+              .catch(() => {});
+          }
+          return;
+        }
+
+        if (raw.trim().length < 2) return;
         let updated = raw;
         if (targetLang === 'id') {
-          const parentBlock = txtNode.parentElement ? txtNode.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li, blockquote, div') : null;
-          const parentSec = txtNode.parentElement ? txtNode.parentElement.closest('section') : null;
-          const origContext = (parentBlock && parentBlock._origBlockText)
-            ? parentBlock._origBlockText
-            : (parentSec && (parentSec._origSectionText || parentSec._origSectionHtml) ? (parentSec._origSectionText || parentSec._origSectionHtml) : '');
           updated = applyLiteralIndonesianRules(updated, origContext);
           updated = sanitizeLiteralIndonesian(updated);
           if (TranslationState.fictionPronouns) {
@@ -5527,7 +5611,7 @@ ${scopeEpubCssToViewer(body)}
               const walker = document.createTreeWalker(secs[i], NodeFilter.SHOW_TEXT, null);
               let tn;
               while ((tn = walker.nextNode())) {
-                if (tn._polishedByReader !== tn.nodeValue && /\b(saya|anda|ibu|nggak|gak|gue|lo|lu|kayak|banget|bikin|cowok|cewek|gimana|udah|kalo|aja|keren|kece|gokil|mantap)\b/i.test(tn.nodeValue || '')) {
+                if (tn._polishedByReader !== tn.nodeValue && /\b(saya|anda|engkau|kau|ibu|nggak|gak|gue|lo|lu|kayak|banget|bikin|cowok|cewek|gimana|udah|kalo|aja|keren|kece|gokil|mantap)\b/i.test(tn.nodeValue || '')) {
                   pendingNodes.add(tn);
                 }
               }
@@ -5831,7 +5915,7 @@ ${scopeEpubCssToViewer(body)}
         });
 
         const numbered = prepared.map((p, idx) => `[[${idx}]] ${p.protectedText}`).join('\n\n');
-        const prompt = `Kamu adalah penerjemah akurat. Perbaiki teks terjemahan berikut dalam ${targetName} agar sesuai dengan arti yang sesungguhnya (makna harfiah yang tepat dan jelas), menggunakan bahasa baku, TANPA bahasa gaul (slang), dan TANPA arti kiasan atau ungkapan puitis yang mengubah makna asli, serta PERTAHANKAN seluruh tanda baca (titik, koma, tanda kutip, tanda hubung, elipsis, tanda seru/tanya) persis seperti aslinya. Terjemahkan kata ganti bahasa Inggris "I" selalu sebagai "aku" (jangan pernah menggantinya menjadi "ibu", "saya", atau kata lain). ${pronounRule} Pertahankan semua penanda [[N]] dan token seperti XZQ0QZX persis seperti aslinya tanpa membungkusnya dengan tanda petik ("..." atau '...'). Balas HANYA dengan paragraf bernomor yang sudah diperbaiki.\n\n${numbered}`;
+        const prompt = `Kamu adalah penerjemah akurat. Perbaiki teks terjemahan berikut dalam ${targetName} agar sesuai dengan arti yang sesungguhnya (makna harfiah yang tepat dan jelas), menggunakan bahasa baku, TANPA bahasa gaul (slang), dan TANPA arti kiasan atau ungkapan puitis yang mengubah makna asli, serta PERTAHANKAN seluruh tanda baca (titik, koma, tanda kutip, tanda hubung, elipsis, tanda seru/tanya) persis seperti aslinya. Terjemahkan kata ganti bahasa Inggris "I" selalu sebagai "aku", "you" selalu sebagai "kamu", dan "my" sebagai "-ku" (misalnya: tanganku, rumahku, milikku, bukan "tangan aku" atau "tangan saya"; dan jangan pernah mengganti "I"/"you" menjadi "ibu", "saya", "Anda", atau kata lain). ${pronounRule} Pertahankan semua penanda [[N]] dan token seperti XZQ0QZX persis seperti aslinya tanpa membungkusnya dengan tanda petik ("..." atau '...'). Balas HANYA dengan paragraf bernomor yang sudah diperbaiki.\n\n${numbered}`;
 
         try {
           const outText = await callGeminiRefineAPI(prompt, apiKey, preferredModel);
@@ -6004,7 +6088,7 @@ ${scopeEpubCssToViewer(body)}
         });
 
         const numbered = prepared.map((p, idx) => `[[${idx}]] ${p.protectedText}`).join('\n\n');
-        const prompt = `Kamu adalah penerjemah akurat. Perbaiki teks terjemahan berikut dalam ${targetName} agar sesuai dengan arti yang sesungguhnya (makna harfiah yang tepat dan jelas), menggunakan bahasa baku, TANPA bahasa gaul (slang), dan TANPA arti kiasan atau ungkapan puitis yang mengubah makna asli, serta PERTAHANKAN seluruh tanda baca (titik, koma, tanda kutip, tanda hubung, elipsis, tanda seru/tanya) persis seperti aslinya. Terjemahkan kata ganti bahasa Inggris "I" selalu sebagai "aku" (jangan pernah menggantinya menjadi "ibu", "saya", atau kata lain). ${pronounRule} Pertahankan semua penanda [[N]] dan token seperti XZQ0QZX persis seperti aslinya tanpa membungkusnya dengan tanda petik ("..." atau '...'). Balas HANYA dengan paragraf bernomor yang sudah diperbaiki.\n\n${numbered}`;
+        const prompt = `Kamu adalah penerjemah akurat. Perbaiki teks terjemahan berikut dalam ${targetName} agar sesuai dengan arti yang sesungguhnya (makna harfiah yang tepat dan jelas), menggunakan bahasa baku, TANPA bahasa gaul (slang), dan TANPA arti kiasan atau ungkapan puitis yang mengubah makna asli, serta PERTAHANKAN seluruh tanda baca (titik, koma, tanda kutip, tanda hubung, elipsis, tanda seru/tanya) persis seperti aslinya. Terjemahkan kata ganti bahasa Inggris "I" selalu sebagai "aku", "you" selalu sebagai "kamu", dan "my" sebagai "-ku" (misalnya: tanganku, rumahku, milikku, bukan "tangan aku" atau "tangan saya"; dan jangan pernah mengganti "I"/"you" menjadi "ibu", "saya", "Anda", atau kata lain). ${pronounRule} Pertahankan semua penanda [[N]] dan token seperti XZQ0QZX persis seperti aslinya tanpa membungkusnya dengan tanda petik ("..." atau '...'). Balas HANYA dengan paragraf bernomor yang sudah diperbaiki.\n\n${numbered}`;
 
         try {
           const resp = await window.puter.ai.chat(prompt, { model });
@@ -6227,6 +6311,12 @@ ${scopeEpubCssToViewer(body)}
 
           const triggerWidgetLang = () => {
             if (!TranslationState.isTranslated || TranslationState.runId !== widgetRunId) return;
+            const srcLang = resolveBookSourceLang('', targetLang);
+            if (srcLang && srcLang !== 'auto') {
+              try {
+                document.cookie = `googtrans=/${srcLang}/${targetLang}; path=/`;
+              } catch (e) {}
+            }
             combo.value = targetLang;
             combo.dispatchEvent(new Event('change'));
           };
