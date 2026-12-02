@@ -4969,7 +4969,9 @@ ${scopeEpubCssToViewer(body)}
           'berlari','berjalan','tersenyum','menangis','tertawa','diam','berhenti','mulai','selesai','menang','kalah',
           'ini','itu','sini','situ','sana','apa','siapa','mana','kapan','mengapa','bagaimana','berapa','semua','sendiri','lagi','saja','sekali','sangat','terlalu','lebih','paling','agak','cukup','hampir','memang','sungguh','benar','mungkin','pasti','tentu','ya','oh','ah','eh','hei','hai','halo','maaf','tolong'
         ]);
-        out = out.replace(/\b([a-zA-Z\u00C0-\u024F]{2,}(?:-[a-zA-Z\u00C0-\u024F]{2,})?)\s+(?:saya|aku)\b/gi, (full, word) => {
+        // Hanya ubah "milik saya/aku" dan "<kata benda> saya" menjadi -ku agar "aku" dari kata "I" tidak ikut berubah menjadi "-ku"
+        out = out.replace(/\bmilik\s+(?:saya|aku)\b/gi, (m) => matchInitialCase(m, 'milikku'));
+        out = out.replace(/\b([a-zA-Z\u00C0-\u024F]{2,}(?:-[a-zA-Z\u00C0-\u024F]{2,})?)\s+saya\b/gi, (full, word) => {
           const lw = word.toLowerCase();
           if (nonNounBeforeMy.has(lw) || lw.endsWith('nya') || lw.startsWith('me') || lw.startsWith('ber') || lw.startsWith('di') || lw.startsWith('ter')) {
             return full;
@@ -4980,6 +4982,13 @@ ${scopeEpubCssToViewer(body)}
 
       if (hasI) {
         out = out.replace(/\bsaya\b/gi, (m) => matchInitialCase(m, 'aku'));
+        // Jika Google Translate menerjemahkan "I" menjadi "ku" atau awalan "ku-" pada kata kerja, ubah menjadi "aku"
+        out = out.replace(/\bku\b/gi, (m) => matchInitialCase(m, 'aku'));
+        const kuVerbProclitics = 'lihat|pikir|rasa|rasakan|tahu|dengar|ambil|bisa|mau|ingin|coba|buka|tutup|jawab|tanya|tanyakan|lakukan|kira|anggap|ingat|lupa|lupakan|beri|berikan|cari|temukan|peluk|cium|sentuh|pegang|tarik|dorong|pukul|harap|harapkan|suka|sukai|benci|benci|bawa|katakan|bilang|pastikan|perhatikan|dapatkan|peroleh|tulis|baca|ucapkan|percaya|percayai|pahami|mengerti|miliki|jaga|tinggalkan|kenal|kenali|tunggu|hindari|ajukan|ajak|ikuti|bantu|tolong|sebut|sampaikan|terima|tolak';
+        out = out.replace(new RegExp(`\\bku(${kuVerbProclitics})\\b`, 'gi'), (m, verb) => {
+          const prefix = m[0] === m[0].toUpperCase() ? 'Aku' : 'aku';
+          return `${prefix} ${verb.toLowerCase()}`;
+        });
       }
       if (hasYou || hasYour) {
         out = out.replace(/\b(anda|engkau|kau)\b/gi, (m) => matchInitialCase(m, 'kamu'));
@@ -5611,7 +5620,7 @@ ${scopeEpubCssToViewer(body)}
               const walker = document.createTreeWalker(secs[i], NodeFilter.SHOW_TEXT, null);
               let tn;
               while ((tn = walker.nextNode())) {
-                if (tn._polishedByReader !== tn.nodeValue && /\b(saya|anda|engkau|kau|ibu|nggak|gak|gue|lo|lu|kayak|banget|bikin|cowok|cewek|gimana|udah|kalo|aja|keren|kece|gokil|mantap)\b/i.test(tn.nodeValue || '')) {
+                if (tn._polishedByReader !== tn.nodeValue && /\b(saya|anda|engkau|kau|ku|ibu|nggak|gak|gue|lo|lu|kayak|banget|bikin|cowok|cewek|gimana|udah|kalo|aja|keren|kece|gokil|mantap)\b/i.test(tn.nodeValue || '')) {
                   pendingNodes.add(tn);
                 }
               }
@@ -5915,7 +5924,7 @@ ${scopeEpubCssToViewer(body)}
         });
 
         const numbered = prepared.map((p, idx) => `[[${idx}]] ${p.protectedText}`).join('\n\n');
-        const prompt = `Kamu adalah penerjemah akurat. Perbaiki teks terjemahan berikut dalam ${targetName} agar sesuai dengan arti yang sesungguhnya (makna harfiah yang tepat dan jelas), menggunakan bahasa baku, TANPA bahasa gaul (slang), dan TANPA arti kiasan atau ungkapan puitis yang mengubah makna asli, serta PERTAHANKAN seluruh tanda baca (titik, koma, tanda kutip, tanda hubung, elipsis, tanda seru/tanya) persis seperti aslinya. Terjemahkan kata ganti bahasa Inggris "I" selalu sebagai "aku", "you" selalu sebagai "kamu", dan "my" sebagai "-ku" (misalnya: tanganku, rumahku, milikku, bukan "tangan aku" atau "tangan saya"; dan jangan pernah mengganti "I"/"you" menjadi "ibu", "saya", "Anda", atau kata lain). ${pronounRule} Pertahankan semua penanda [[N]] dan token seperti XZQ0QZX persis seperti aslinya tanpa membungkusnya dengan tanda petik ("..." atau '...'). Balas HANYA dengan paragraf bernomor yang sudah diperbaiki.\n\n${numbered}`;
+        const prompt = `Kamu adalah penerjemah akurat. Perbaiki teks terjemahan berikut dalam ${targetName} agar sesuai dengan arti yang sesungguhnya (makna harfiah yang tepat dan jelas), menggunakan bahasa baku, TANPA bahasa gaul (slang), dan TANPA arti kiasan atau ungkapan puitis yang mengubah makna asli, serta PERTAHANKAN seluruh tanda baca (titik, koma, tanda kutip, tanda hubung, elipsis, tanda seru/tanya) persis seperti aslinya. Terjemahkan kata ganti bahasa Inggris "I" selalu sebagai "aku" (jangan pernah menerjemahkan "I" menjadi "ku"), "you" selalu sebagai "kamu", dan "my" sebagai "-ku" (misalnya: tanganku, rumahku, milikku, bukan "tangan aku" atau "tangan saya"; dan jangan pernah mengganti "I"/"you" menjadi "ibu", "saya", "Anda", atau kata lain). ${pronounRule} Pertahankan semua penanda [[N]] dan token seperti XZQ0QZX persis seperti aslinya tanpa membungkusnya dengan tanda petik ("..." atau '...'). Balas HANYA dengan paragraf bernomor yang sudah diperbaiki.\n\n${numbered}`;
 
         try {
           const outText = await callGeminiRefineAPI(prompt, apiKey, preferredModel);
@@ -6088,7 +6097,7 @@ ${scopeEpubCssToViewer(body)}
         });
 
         const numbered = prepared.map((p, idx) => `[[${idx}]] ${p.protectedText}`).join('\n\n');
-        const prompt = `Kamu adalah penerjemah akurat. Perbaiki teks terjemahan berikut dalam ${targetName} agar sesuai dengan arti yang sesungguhnya (makna harfiah yang tepat dan jelas), menggunakan bahasa baku, TANPA bahasa gaul (slang), dan TANPA arti kiasan atau ungkapan puitis yang mengubah makna asli, serta PERTAHANKAN seluruh tanda baca (titik, koma, tanda kutip, tanda hubung, elipsis, tanda seru/tanya) persis seperti aslinya. Terjemahkan kata ganti bahasa Inggris "I" selalu sebagai "aku", "you" selalu sebagai "kamu", dan "my" sebagai "-ku" (misalnya: tanganku, rumahku, milikku, bukan "tangan aku" atau "tangan saya"; dan jangan pernah mengganti "I"/"you" menjadi "ibu", "saya", "Anda", atau kata lain). ${pronounRule} Pertahankan semua penanda [[N]] dan token seperti XZQ0QZX persis seperti aslinya tanpa membungkusnya dengan tanda petik ("..." atau '...'). Balas HANYA dengan paragraf bernomor yang sudah diperbaiki.\n\n${numbered}`;
+        const prompt = `Kamu adalah penerjemah akurat. Perbaiki teks terjemahan berikut dalam ${targetName} agar sesuai dengan arti yang sesungguhnya (makna harfiah yang tepat dan jelas), menggunakan bahasa baku, TANPA bahasa gaul (slang), dan TANPA arti kiasan atau ungkapan puitis yang mengubah makna asli, serta PERTAHANKAN seluruh tanda baca (titik, koma, tanda kutip, tanda hubung, elipsis, tanda seru/tanya) persis seperti aslinya. Terjemahkan kata ganti bahasa Inggris "I" selalu sebagai "aku" (jangan pernah menerjemahkan "I" menjadi "ku"), "you" selalu sebagai "kamu", dan "my" sebagai "-ku" (misalnya: tanganku, rumahku, milikku, bukan "tangan aku" atau "tangan saya"; dan jangan pernah mengganti "I"/"you" menjadi "ibu", "saya", "Anda", atau kata lain). ${pronounRule} Pertahankan semua penanda [[N]] dan token seperti XZQ0QZX persis seperti aslinya tanpa membungkusnya dengan tanda petik ("..." atau '...'). Balas HANYA dengan paragraf bernomor yang sudah diperbaiki.\n\n${numbered}`;
 
         try {
           const resp = await window.puter.ai.chat(prompt, { model });
