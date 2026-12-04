@@ -5303,8 +5303,6 @@ ${scopeEpubCssToViewer(body)}
       if (!text) return text;
       let out = text;
       const possNouns = 'wajah|mata|hati|tangan|jari|bibir|mulut|pipi|kening|dahi|leher|punggung|dada|perut|kaki|lutut|rambut|kepala|bahu|lengan|telinga|hidung|lidah|kulit|darah|napas|langkah|tubuh|badan|diri|jiwa|pikiran|benak|otak|ingatan|memori|perasaan|emosi|suara|nada|tatapan|senyum|senyuman|tawa|tangis|air mata|nama|gelar|keluarga|orang tua|ayah|ibu|mama|papa|kakak|adik|saudara|anak|suami|istri|pasangan|kekasih|pacar|teman|sahabat|rekan|bos|pelayan|guru|murid|tetangga|musuh|rumah|kamar|apartemen|kantor|sekolah|kampus|mobil|motor|sepeda|tas|buku|ponsel|telepon|uang|harta|barang|baju|pakaian|sepatu|sandal|jaket|mantel|topi|kacamata|jam|cincin|kalung|gelang|dompet|kunci|surat|pesan|foto|gambar|catatan|meja|kursi|pintu|jendela|gelas|piring|kopi|teh|makanan|minuman|hadiah|sisi|hadapan|pangkuan|pelukan|genggaman|senjata|pekerjaan|tugas|masalah|rahasia|rencana|tujuan|harapan|impian|mimpi|hidup|kehidupan|masa depan|masa lalu|waktu|hari|malam|dunia|kisah|cerita|kata|ucapan|pertanyaan|jawaban|keputusan|pilihan|kesalahan|keberanian|kekuatan|kelemahan|milik';
-      const prepWords = 'kepada|pada|untuk|buat|bagi|dengan|bersama|tentang|mengenai|dari|oleh|tanpa|seperti|bagaikan|selain|melawan|menuju|dekat|depan|belakang|samping|sebelah|atas|bawah|antara|dalam|luar';
-      const objVerbs = 'membuat|melihat|menatap|memandang|memanggil|memberi|memberitahu|memberi tahu|mengajak|mengikuti|meninggalkan|membantu|menolong|menunggu|mencari|menemukan|mengenal|mencintai|menyayangi|membenci|memeluk|mencium|menyentuh|memegang|menarik|mendorong|memukul|menampar|menyakiti|melindungi|menyelamatkan|mengerti|memahami|mempercayai|menghormati|mengagumi|menghindari|mengabaikan|melupakan|mengingat|mengira|menganggap|menjadikan|mengizinkan|melarang|memaksa|meminta|menyuruh|menawarkan|menanyai|menjawab|mendengar|mendengarkan|merasakan|mengganggu|mengejutkan|menenangkan|menghibur|memperhatikan|menemani|mengantar|menjemput';
 
       out = out
         .replace(/\b(anda|Anda)\s+(semua|sekalian)\b/g, (_, a, b) => `${a[0] === 'A' ? 'Kalian' : 'kalian'} ${b}`)
@@ -5312,10 +5310,6 @@ ${scopeEpubCssToViewer(body)}
         .replace(/\bdiri anda sendiri\b/gi, (m) => m[0] === 'D' ? 'Dirimu sendiri' : 'dirimu sendiri')
         .replace(new RegExp(`\\b(${possNouns})\\s+saya\\b`, 'gi'), (_, w) => `${w}ku`)
         .replace(new RegExp(`\\b(${possNouns})\\s+anda\\b`, 'gi'), (_, w) => `${w}mu`)
-        .replace(new RegExp(`\\b(${prepWords})\\s+saya\\b`, 'gi'), (_, w) => `${w}ku`)
-        .replace(new RegExp(`\\b(${prepWords})\\s+anda\\b`, 'gi'), (_, w) => `${w}mu`)
-        .replace(new RegExp(`\\b(${objVerbs})\\s+saya\\b`, 'gi'), (_, w) => `${w}ku`)
-        .replace(new RegExp(`\\b(${objVerbs})\\s+anda\\b`, 'gi'), (_, w) => `${w}mu`)
         .replace(/\bsaya\b/gi, (m) => matchInitialCase(m, 'aku'))
         .replace(/\banda\b/gi, (m) => matchInitialCase(m, 'kamu'));
       return out;
@@ -5345,40 +5339,39 @@ ${scopeEpubCssToViewer(body)}
 
       const hasMy = /\b(my|mine)\b/i.test(orig);
       if (hasMy) {
-        const nonNounBeforeMy = new Set([
-          'kepada','pada','untuk','buat','bagi','dengan','bersama','tentang','mengenai','dari','oleh','tanpa','seperti','bagaikan','selain','melawan','menuju','dekat','depan','belakang','samping','sebelah','atas','bawah','antara','dalam','luar','ke','di','sama',
-          'karena','sebab','jika','kalau','bila','saat','ketika','waktu','sebelum','sesudah','setelah','selama','sampai','hingga','agar','supaya','bahwa','yang','dan','atau','tapi','tetapi','namun','sedangkan','sementara','meski','meskipun','walau','walaupun',
-          'kini','sekarang','tadi','nanti','besok','kemarin','lalu','kemudian','maka','jadi','segera','langsung','tiba-tiba','perlahan','pelan-pelan','diam-diam','kadang','sering','selalu','jarang','akhirnya','sebenarnya','ternyata','biasanya',
-          'adalah','ialah','merupakan','menjadi','akan','sedang','telah','sudah','belum','pernah','masih','baru','hanya','cuma','juga','pun','tidak','bukan','jangan','tak','tiada','bisa','dapat','mampu','harus','wajib','perlu','butuh','mau','ingin','hendak',
-          'suka','cinta','benci','tahu','kenal','ingat','lupa','pikir','rasa','lihat','dengar','bilang','berkata','ucap','tanya','jawab','buat','membuat','melihat','menatap','memandang','memanggil','memberi','memberitahu','mengajak','mengikuti','meninggalkan',
-          'membantu','menolong','menunggu','mencari','menemukan','mengenal','mencintai','menyayangi','membenci','memeluk','mencium','menyentuh','memegang','menarik','mendorong','memukul','menampar','menyakiti','melindungi','menyelamatkan','mengerti','memahami',
-          'mempercayai','menghormati','mengagumi','menghindari','mengabaikan','melupakan','mengingat','mengira','menganggap','menjadikan','mengizinkan','melarang','memaksa','meminta','menyuruh','menawarkan','menanyai','menjawab','mendengar','mendengarkan',
-          'merasakan','mengganggu','mengejutkan','menenangkan','menghibur','memperhatikan','menemani','mengantar','menjemput','menyerang','menangkap','melepas','melepaskan','membawa','mengambil','mengirim','menulis','membaca','membuka','menutup',
-          'menggunakan','memakai','memilih','menolak','menerima','mengaku','mengakui','menyadari','menyesal','menghubungi','menghadapi','menghampiri','mendekati','menjauhi','pergi','datang','pulang','kembali','masuk','keluar','duduk','berdiri','tidur','bangun',
-          'berlari','berjalan','tersenyum','menangis','tertawa','diam','berhenti','mulai','selesai','menang','kalah',
-          'ini','itu','sini','situ','sana','apa','siapa','mana','kapan','mengapa','bagaimana','berapa','semua','sendiri','lagi','saja','sekali','sangat','terlalu','lebih','paling','agak','cukup','hampir','memang','sungguh','benar','mungkin','pasti','tentu','ya','oh','ah','eh','hei','hai','halo','maaf','tolong'
+        const myPossessiveNouns = 'wajah|mata|hati|tangan|jari|bibir|mulut|pipi|kening|dahi|leher|punggung|dada|perut|kaki|lutut|rambut|kepala|bahu|lengan|telinga|hidung|lidah|kulit|darah|napas|langkah|tubuh|badan|diri|jiwa|pikiran|benak|otak|ingatan|memori|perasaan|emosi|suara|nada|tatapan|senyum|senyuman|tawa|tangis|air mata|nama|gelar|keluarga|orang tua|ayah|ibu|mama|papa|kakak|adik|saudara|anak|suami|istri|pasangan|kekasih|pacar|teman|sahabat|rekan|bos|pelayan|guru|murid|tetangga|musuh|rumah|kamar|apartemen|kantor|sekolah|kampus|mobil|motor|sepeda|tas|buku|ponsel|telepon|uang|harta|barang|baju|pakaian|sepatu|sandal|jaket|mantel|topi|kacamata|jam|cincin|kalung|gelang|dompet|kunci|surat|pesan|foto|gambar|catatan|meja|kursi|pintu|jendela|gelas|piring|kopi|teh|makanan|minuman|hadiah|sisi|hadapan|pangkuan|pelukan|genggaman|senjata|pekerjaan|tugas|masalah|rahasia|rencana|tujuan|harapan|impian|mimpi|hidup|kehidupan|masa depan|masa lalu|dunia|kisah|cerita|kata|ucapan|pertanyaan|jawaban|keputusan|pilihan|kesalahan|keberanian|kekuatan|kelemahan|milik|nasib|takdir|janji|sumpah|posisi|peran|hak|kewajiban|kesabaran|kepercayaan|kesetiaan|kehormatan|cinta|kasih|rindu|amarah|tubuh|nyawa|jantung';
+        const subjectFollowWords = new Set([
+          'adalah','akan','sedang','telah','sudah','belum','pernah','masih','baru','hanya','cuma','juga','tidak','bukan','tak','bisa','dapat','mampu','harus','wajib','perlu','butuh','mau','ingin','hendak',
+          'suka','cinta','benci','tahu','kenal','ingat','lupa','pikir','rasa','lihat','dengar','bilang','berkata','ucap','tanya','jawab','merasa','melihat','mendengar','memikirkan','mengetahui','mengerti','memahami',
+          'mengira','menganggap','berharap','mencoba','melakukan','membuat','mengambil','memberi','menerima','menolak','pergi','datang','pulang','kembali','masuk','keluar','duduk','berdiri','tidur','bangun','berjalan','berlari'
         ]);
-        // Hanya ubah "milik saya/aku" dan "<kata benda> saya" menjadi -ku agar "aku" dari kata "I" tidak ikut berubah menjadi "-ku"
         out = out.replace(/\bmilik\s+(?:saya|aku)\b/gi, (m) => matchInitialCase(m, 'milikku'));
-        out = out.replace(/\b([a-zA-Z\u00C0-\u024F]{2,}(?:-[a-zA-Z\u00C0-\u024F]{2,})?)\s+saya\b/gi, (full, word) => {
-          const lw = word.toLowerCase();
-          if (nonNounBeforeMy.has(lw) || lw.endsWith('nya') || lw.startsWith('me') || lw.startsWith('ber') || lw.startsWith('di') || lw.startsWith('ter')) {
+        out = out.replace(/\bdiri\s+(?:saya|aku)\b/gi, (m) => matchInitialCase(m, 'diriku'));
+        out = out.replace(new RegExp(`\\b(${myPossessiveNouns})\\s+saya(?:\\s+([a-zA-Z\\u00C0-\\u024F]+))?\\b`, 'gi'), (full, noun, nextWord) => {
+          const nw = (nextWord || '').toLowerCase();
+          if (nw && (subjectFollowWords.has(nw) || nw.startsWith('me') || nw.startsWith('ber'))) {
             return full;
           }
-          return `${word}ku`;
+          return `${noun}ku${nextWord ? ' ' + nextWord : ''}`;
         });
       }
 
-      if (hasI) {
-        out = out.replace(/\bsaya\b/gi, (m) => matchInitialCase(m, 'aku'));
-        // Jika Google Translate menerjemahkan "I" menjadi "ku" atau awalan "ku-" pada kata kerja, ubah menjadi "aku"
-        out = out.replace(/\bku\b/gi, (m) => matchInitialCase(m, 'aku'));
-        const kuVerbProclitics = 'lihat|pikir|rasa|rasakan|tahu|dengar|ambil|bisa|mau|ingin|coba|buka|tutup|jawab|tanya|tanyakan|lakukan|kira|anggap|ingat|lupa|lupakan|beri|berikan|cari|temukan|peluk|cium|sentuh|pegang|tarik|dorong|pukul|harap|harapkan|suka|sukai|benci|benci|bawa|katakan|bilang|pastikan|perhatikan|dapatkan|peroleh|tulis|baca|ucapkan|percaya|percayai|pahami|mengerti|miliki|jaga|tinggalkan|kenal|kenali|tunggu|hindari|ajukan|ajak|ikuti|bantu|tolong|sebut|sampaikan|terima|tolak';
-        out = out.replace(new RegExp(`\\bku(${kuVerbProclitics})\\b`, 'gi'), (m, verb) => {
-          const prefix = m[0] === m[0].toUpperCase() ? 'Aku' : 'aku';
-          return `${prefix} ${verb.toLowerCase()}`;
-        });
-      }
+      // Kata "I" selalu diterjemahkan sebagai "aku" (termasuk "saya", "ku" berdiri sendiri, "ku-", atau awalan "ku..." pada kata kerja)
+      out = out.replace(/\bsaya\b/gi, (m) => matchInitialCase(m, 'aku'));
+      out = out.replace(/\bku\b/gi, (m) => matchInitialCase(m, 'aku'));
+      out = out.replace(/\bku-([a-zA-Z\u00C0-\u024F]{2,})\b/gi, (m, verb) => {
+        const prefix = m[0] === m[0].toUpperCase() ? 'Aku' : 'aku';
+        return `${prefix} ${verb.toLowerCase()}`;
+      });
+      out = out.replace(/\bku(me[a-z]{3,}|ber[a-z]{3,}|ter[a-z]{3,})\b/gi, (m, verb) => {
+        const prefix = m[0] === m[0].toUpperCase() ? 'Aku' : 'aku';
+        return `${prefix} ${verb.toLowerCase()}`;
+      });
+      const kuVerbProclitics = 'lihat|pikir|pikirkan|rasa|rasakan|tahu|ketahui|dengar|dengarkan|ambil|bisa|mau|ingin|inginkan|coba|buka|tutup|jawab|tanya|tanyakan|lakukan|kira|anggap|ingat|lupa|lupakan|beri|berikan|cari|temukan|temui|peluk|cium|sentuh|pegang|genggam|tarik|dorong|pukul|harap|harapkan|suka|sukai|cintai|benci|bawa|katakan|bilang|ucapkan|sampaikan|pastikan|perhatikan|dapatkan|peroleh|tulis|baca|percaya|percayai|pahami|mengerti|miliki|jaga|tinggalkan|kenal|kenali|tunggu|nanti|nantikan|hindari|ajukan|ajak|ikuti|bantu|tolong|sebut|terima|tolak|buat|sadari|pandang|tatap|habiskan|lewati|lalui|simpan|tahan|lepaskan|hentikan|mulai|selesaikan|lanjutkan|ubah|ganti|perbaiki|siapkan|rencanakan|putuskan|tentukan|pelajari|ajarkan|minta|hadapi|lawan|lindungi|selamatkan';
+      out = out.replace(new RegExp(`\\bku(${kuVerbProclitics})\\b`, 'gi'), (m, verb) => {
+        const prefix = m[0] === m[0].toUpperCase() ? 'Aku' : 'aku';
+        return `${prefix} ${verb.toLowerCase()}`;
+      });
       if (hasYou || hasYour) {
         out = out.replace(/\b(anda|engkau|kau)\b/gi, (m) => matchInitialCase(m, 'kamu'));
       }
@@ -5460,12 +5453,13 @@ ${scopeEpubCssToViewer(body)}
       if (!viewer) return [];
       const sections = Array.from(viewer.querySelectorAll('section'));
       const blocks = [];
-      const blockSelector = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, div';
+      const blockSelector = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th, figcaption, dt, dd, div';
 
       sections.forEach((sec) => {
         const els = sec.querySelectorAll(blockSelector);
         els.forEach((el) => {
           if (el.classList.contains('chapter-divider-dots')) return;
+          if (el.matches('[data-epub-header="true"], h1, h2, h3, h4, h5, h6, header') || el.closest('[data-epub-header="true"], header')) return;
           if (el.tagName === 'DIV' && el.querySelector('p, h1, h2, h3, h4, h5, h6, li, blockquote, div, section')) {
             return;
           }
@@ -5803,7 +5797,7 @@ ${scopeEpubCssToViewer(body)}
 
       function polishTextNodeForNovel(txtNode) {
         if (!txtNode || txtNode.nodeType !== Node.TEXT_NODE || !txtNode.isConnected) return;
-        if (txtNode.parentElement && txtNode.parentElement.closest('[data-glossary-wrap="true"], .notranslate')) return;
+        if (txtNode.parentElement && txtNode.parentElement.closest('[data-glossary-wrap="true"], .notranslate, [data-epub-header="true"], h1, h2, h3, h4, h5, h6, header')) return;
         const raw = txtNode.nodeValue;
         if (!raw || raw.trim().length < 1) return;
         const parentBlock = txtNode.parentElement ? txtNode.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li, blockquote, div') : null;
@@ -5992,34 +5986,165 @@ ${scopeEpubCssToViewer(body)}
       });
       googleWidgetObserver.observe(viewer, { childList: true, subtree: true, characterData: true });
 
-      // Sapuan ringan pada bab terlihat saat scroll agar terjemahan lazy-load Google Widget juga terproses
+      let isSweepingMissed = false;
+      async function sweepAndTranslateMissedBlocks(runIdSnapshot) {
+        if (isSweepingMissed || !TranslationState.isTranslated || !viewer) return;
+        if (runIdSnapshot !== undefined && TranslationState.runId !== runIdSnapshot) return;
+        isSweepingMissed = true;
+        try {
+          const cRect = viewerContainer ? viewerContainer.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+          const secs = Array.from(viewer.querySelectorAll('section'));
+          const missed = [];
+          const glossaryTerms = parseGlossaryTerms(TranslationState.glossaryText || '');
+
+          // Prioritaskan paragraf di sekitar area terlihat, lalu lanjutkan ke sisa bab
+          const visibleSecs = [];
+          const otherSecs = [];
+          for (let i = 0; i < secs.length; i++) {
+            const r = secs[i].getBoundingClientRect();
+            if (r.bottom >= cRect.top - 800 && r.top <= cRect.bottom + 1600) {
+              visibleSecs.push(secs[i]);
+            } else {
+              otherSecs.push(secs[i]);
+            }
+          }
+
+          const scanSections = visibleSecs.concat(otherSecs);
+          for (let s = 0; s < scanSections.length; s++) {
+            const sec = scanSections[s];
+            const blks = sec.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th, figcaption, dt, dd, div');
+            for (let b = 0; b < blks.length; b++) {
+              const blk = blks[b];
+              if (blk.classList.contains('chapter-divider-dots')) continue;
+              if (blk.matches('[data-epub-header="true"], h1, h2, h3, h4, h5, h6, header') || blk.closest('[data-epub-header="true"], header')) continue;
+              if (blk.dataset.translated === 'true' || blk._missedRetryDone) continue;
+              if (blk.tagName === 'DIV' && blk.querySelector('p, h1, h2, h3, h4, h5, h6, li, blockquote, div, section')) continue;
+              if (blk.querySelector('font')) continue;
+              if (blk.querySelector('img, svg, image') && (!blk.textContent || blk.textContent.trim().length < 2)) continue;
+
+              const curNorm = (blk.textContent || '').replace(/\s+/g, ' ').trim();
+              if (curNorm.length < 2 || !/[\p{L}]{2,}/u.test(curNorm)) continue;
+
+              const origNorm = (blk._origBlockText || blk._origText || '').replace(/\s+/g, ' ').trim();
+              if (!origNorm || curNorm !== origNorm) continue;
+
+              // Lewati jika seluruh teks blok hanyalah satu istilah glosarium
+              if (glossaryTerms.some(gt => gt.toLowerCase() === curNorm.toLowerCase())) continue;
+
+              missed.push({ el: blk, srcText: origNorm });
+              if (missed.length >= 24) break;
+            }
+            if (missed.length >= 24) break;
+          }
+
+          if (missed.length === 0) return;
+
+          const batches = [];
+          let curBatch = [];
+          let curLen = 0;
+          for (const item of missed) {
+            if (curBatch.length > 0 && (curLen + item.srcText.length > 1800 || curBatch.length >= 6)) {
+              batches.push(curBatch);
+              curBatch = [];
+              curLen = 0;
+            }
+            curBatch.push(item);
+            curLen += item.srcText.length + 2;
+          }
+          if (curBatch.length > 0) batches.push(curBatch);
+
+          for (const batch of batches) {
+            if (!TranslationState.isTranslated) return;
+            if (runIdSnapshot !== undefined && TranslationState.runId !== runIdSnapshot) return;
+
+            const prepared = batch.map(item => protectGlossaryTerms(item.srcText, glossaryTerms));
+            const joined = prepared.map(p => p.protectedText).join('\n\n');
+            try {
+              const translatedJoined = await fetchGoogleTranslateText(joined, targetLang, null, resolveBookSourceLang(joined, targetLang));
+              if (!TranslationState.isTranslated) return;
+              if (runIdSnapshot !== undefined && TranslationState.runId !== runIdSnapshot) return;
+
+              const parts = translatedJoined.split(/\n{2,}/);
+              if (parts.length === batch.length) {
+                batch.forEach((item, idx) => {
+                  const tr = restoreGlossaryTerms(parts[idx].trim(), prepared[idx].tokens);
+                  item.el._missedRetryDone = true;
+                  item.el.classList.add('notranslate');
+                  item.el.setAttribute('translate', 'no');
+                  applyTranslatedTextToBlock(item.el, tr, targetLang);
+                });
+              } else {
+                for (let idx = 0; idx < batch.length; idx++) {
+                  if (!TranslationState.isTranslated) return;
+                  const item = batch[idx];
+                  const prep = prepared[idx];
+                  const trSingleRaw = await fetchGoogleTranslateText(prep.protectedText, targetLang, null, resolveBookSourceLang(prep.protectedText, targetLang));
+                  if (!TranslationState.isTranslated) return;
+                  const trSingle = restoreGlossaryTerms(trSingleRaw.trim(), prep.tokens);
+                  item.el._missedRetryDone = true;
+                  item.el.classList.add('notranslate');
+                  item.el.setAttribute('translate', 'no');
+                  applyTranslatedTextToBlock(item.el, trSingle, targetLang);
+                }
+              }
+            } catch (err) {
+              batch.forEach(item => { item.el._missedRetryDone = true; });
+            }
+          }
+
+          // Jika masih ada paragraf terlewat lainnya, jadwalkan sapuan lanjutan secara bertahap
+          if (missed.length >= 24 && TranslationState.isTranslated) {
+            setTimeout(() => sweepAndTranslateMissedBlocks(runIdSnapshot), 450);
+          }
+        } finally {
+          isSweepingMissed = false;
+        }
+      }
+
+      const activeRunIdForSweep = TranslationState.runId;
+      setTimeout(() => sweepAndTranslateMissedBlocks(activeRunIdForSweep), 1500);
+      setTimeout(() => sweepAndTranslateMissedBlocks(activeRunIdForSweep), 3200);
+
+      // Sapuan ringan pada bab terlihat saat scroll agar terjemahan lazy-load Google Widget juga terproses + tangkap paragraf yang terlewat
       if (viewerContainer && !viewerContainer._hasTranslateScrollSweep) {
         viewerContainer._hasTranslateScrollSweep = true;
         let scrollSweepTimer = null;
+        let lastWindowScrollDispatch = 0;
         viewerContainer.addEventListener('scroll', () => {
-          if (!TranslationState.isTranslated || TranslationState.targetLang !== 'id') return;
+          if (!TranslationState.isTranslated) return;
+          const now = Date.now();
+          if (now - lastWindowScrollDispatch > 260) {
+            lastWindowScrollDispatch = now;
+            try { window.dispatchEvent(new Event('scroll')); } catch (_) {}
+          }
           clearTimeout(scrollSweepTimer);
           scrollSweepTimer = setTimeout(() => {
             if (!TranslationState.isTranslated || !viewer) return;
-            const cRect = viewerContainer.getBoundingClientRect();
-            const secs = viewer.querySelectorAll('section');
-            for (let i = 0; i < secs.length; i++) {
-              const r = secs[i].getBoundingClientRect();
-              if (r.bottom < cRect.top - 400 || r.top > cRect.bottom + 400) continue;
-              const walker = document.createTreeWalker(secs[i], NodeFilter.SHOW_TEXT, null);
-              let tn;
-              while ((tn = walker.nextNode())) {
-                if (tn._polishedByReader !== tn.nodeValue && /\b(saya|anda|engkau|kau|ku|ibu|nggak|gak|gue|lo|lu|kayak|banget|bikin|cowok|cewek|gimana|udah|kalo|aja|keren|kece|gokil|mantap)\b/i.test(tn.nodeValue || '')) {
-                  pendingNodes.add(tn);
+            if (TranslationState.targetLang === 'id') {
+              const cRect = viewerContainer.getBoundingClientRect();
+              const secs = viewer.querySelectorAll('section');
+              for (let i = 0; i < secs.length; i++) {
+                const r = secs[i].getBoundingClientRect();
+                if (r.bottom < cRect.top - 400 || r.top > cRect.bottom + 400) continue;
+                const walker = document.createTreeWalker(secs[i], NodeFilter.SHOW_TEXT, null);
+                let tn;
+                while ((tn = walker.nextNode())) {
+                  if (tn._polishedByReader !== tn.nodeValue && /\b(saya|anda|engkau|kau|ku|ibu|ku(?:me|ber|ter)[a-z]{3,}|ku(?:lihat|pikir|rasa|tahu|dengar|ambil|bisa|mau|ingin|coba|buka|tutup|jawab|tanya|lakukan|kira|anggap|ingat|lupa|beri|cari|temukan|peluk|cium|sentuh|pegang|tarik|dorong|harap|suka|benci|bawa|katakan|bilang)|nggak|gak|gue|lo|lu|kayak|banget|bikin|cowok|cewek|gimana|udah|kalo|aja|keren|kece|gokil|mantap)\b/i.test(tn.nodeValue || '')) {
+                    pendingNodes.add(tn);
+                  }
                 }
               }
+              if (pendingNodes.size > 0 && !googleWidgetPolishRaf) {
+                googleWidgetPolishRaf = requestAnimationFrame(flushPendingNodes);
+              }
             }
-            if (pendingNodes.size > 0 && !googleWidgetPolishRaf) {
-              googleWidgetPolishRaf = requestAnimationFrame(flushPendingNodes);
+            if (typeof viewer._sweepMissedTranslate === 'function') {
+              viewer._sweepMissedTranslate();
             }
-          }, 180);
+          }, 360);
         }, { passive: true });
       }
+      viewer._sweepMissedTranslate = () => sweepAndTranslateMissedBlocks(TranslationState.runId);
     }
 
 
@@ -6177,6 +6302,15 @@ ${scopeEpubCssToViewer(body)}
         originalViewerHtmlSnapshot = null;
       }
 
+      viewer.querySelectorAll('[data-header-notranslate="true"]').forEach((hdr) => {
+        hdr.classList.remove('notranslate');
+        hdr.removeAttribute('translate');
+        hdr.removeAttribute('data-header-notranslate');
+      });
+      viewer.querySelectorAll('*').forEach((node) => {
+        if (node._missedRetryDone) delete node._missedRetryDone;
+        if (node._retryingStrayAsian) delete node._retryingStrayAsian;
+      });
       const translatedEls = viewer.querySelectorAll('[data-translated="true"]');
       translatedEls.forEach((el) => {
         el.classList.remove('notranslate');
@@ -6622,9 +6756,7 @@ ${scopeEpubCssToViewer(body)}
             } else if (sec._origSectionHtml === undefined) {
               sec._origSectionHtml = sec.innerHTML;
             }
-            if (Math.abs(i - activeIdx) <= 1) {
-              captureSectionOrigBlocks(sec);
-            }
+            captureSectionOrigBlocks(sec);
           }
           originalViewerHtmlSnapshot = true;
 
@@ -6698,6 +6830,11 @@ ${scopeEpubCssToViewer(body)}
             }
           }
 
+          viewer.querySelectorAll('[data-epub-header="true"], h1, h2, h3, h4, h5, h6, header').forEach((hdr) => {
+            hdr.classList.add('notranslate');
+            hdr.setAttribute('translate', 'no');
+            hdr.setAttribute('data-header-notranslate', 'true');
+          });
           viewer.classList.remove('notranslate');
           viewer.setAttribute('translate', 'yes');
           TranslationState.isTranslated = true;
