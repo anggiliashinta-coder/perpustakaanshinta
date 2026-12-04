@@ -141,6 +141,34 @@
     .book-cover-wrap img {
       pointer-events: none !important;
     }
+    .book-card-item.drag-placeholder {
+      opacity: 0.32;
+      outline: 2px dashed #10b981;
+      outline-offset: 3px;
+      border-radius: 0.65rem;
+      background-color: rgba(16, 185, 129, 0.06);
+    }
+    .book-card-floating-ghost {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none !important;
+      margin: 0 !important;
+      transform: scale(1.06);
+      box-shadow: 0 22px 38px -10px rgba(15, 23, 42, 0.35);
+      opacity: 0.94;
+      transition: transform 0.12s ease;
+    }
+    .reorder-mode #books-grid .book-card-item {
+      touch-action: none !important;
+      cursor: grab;
+    }
+    .reorder-mode #books-grid .book-card-item .book-cover-wrap {
+      animation: shelfWiggle 1.6s ease-in-out infinite;
+    }
+    @keyframes shelfWiggle {
+      0%, 100% { transform: rotate(-0.6deg); }
+      50% { transform: rotate(0.6deg); }
+    }
     /* Sembunyikan banner atas, popup Teks Asli, dan sorotan biru bawaan Google Translate Widget */
     .goog-te-banner-frame.skiptranslate,
     iframe.goog-te-banner-frame,
@@ -227,6 +255,10 @@
               <i data-lucide="check-square" class="w-4 h-4 text-emerald-600"></i>
               <span>Pilih Buku</span>
             </button>
+            <button id="menu-enter-reorder" type="button" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-100 flex items-center gap-2.5 text-slate-700 cursor-pointer">
+              <i data-lucide="grip-vertical" class="w-4 h-4 text-amber-600"></i>
+              <span>Atur Letak Buku</span>
+            </button>
             <div class="h-px bg-slate-100 my-1"></div>
             <button id="menu-open-stats" type="button" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-100 flex items-center gap-2.5 text-slate-700 cursor-pointer">
               <i data-lucide="bar-chart-2" class="w-4 h-4 text-indigo-600"></i>
@@ -308,6 +340,10 @@
                   <span>Terakhir Dibaca</span>
                   <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 hidden sort-check"></i>
                 </button>
+                <button data-sort="custom" type="button" class="sort-opt-btn w-full px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between hover:bg-slate-50 transition cursor-pointer">
+                  <span>Urutan Kustom (Geser)</span>
+                  <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 hidden sort-check"></i>
+                </button>
               </div>
             </div>
 
@@ -354,6 +390,17 @@
           <span class="hidden sm:inline">Hapus</span>
         </button>
       </div>
+    </header>
+
+    <!-- Header Mode Atur Letak Buku -->
+    <header id="library-reorder-header" class="hidden sticky top-0 z-20 bg-emerald-700 text-white px-3.5 sm:px-6 py-2.5 flex items-center justify-between shadow-md">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <i data-lucide="grip-vertical" class="w-5 h-5 flex-shrink-0 text-emerald-100"></i>
+        <span class="text-xs sm:text-sm font-semibold truncate">Geser buku untuk mengatur letak di rak</span>
+      </div>
+      <button id="btn-exit-reorder" type="button" class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white text-emerald-800 hover:bg-emerald-50 active:scale-95 transition cursor-pointer flex-shrink-0">
+        Selesai
+      </button>
     </header>
 
     <!-- Konten Utama Perpustakaan -->
@@ -1657,7 +1704,11 @@
       isRestoringScroll: false,
       restoreImageListenerCleanup: null,
       isSelectionMode: false,
+      isReorderMode: false,
       selectedBookIds: new Set(),
+      customOrder: (() => {
+        try { return JSON.parse(SafeStorage.getItem('readest_custom_order_v1') || '[]') || []; } catch (e) { return []; }
+      })(),
       allBooksMeta: [],
       filteredBooksMeta: [],
       displayedCount: 0,
@@ -2178,6 +2229,17 @@
           return arr.sort((a, b) => (b.title || '').localeCompare(a.title || '', undefined, { numeric: true, sensitivity: 'base' }));
         case 'recent':
           return arr.sort((a, b) => (b.lastReadAt || b.addedAt || '').localeCompare(a.lastReadAt || a.addedAt || ''));
+        case 'custom': {
+          const orderMap = new Map();
+          (AppState.customOrder || []).forEach((id, idx) => orderMap.set(id, idx));
+          return arr.sort((a, b) => {
+            const ia = orderMap.has(a.id) ? orderMap.get(a.id) : -1;
+            const ib = orderMap.has(b.id) ? orderMap.get(b.id) : -1;
+            if (ia !== -1 && ib !== -1) return ia - ib;
+            if (ia === -1 && ib === -1) return (b.addedAt || '').localeCompare(a.addedAt || '');
+            return ia === -1 ? -1 : 1;
+          });
+        }
         default:
           return arr;
       }
@@ -2284,7 +2346,8 @@
               'added_asc': 'Terlama ditambahkan',
               'title_asc': 'Judul (A-Z)',
               'title_desc': 'Judul (Z-A)',
-              'recent': 'Terakhir dibaca'
+              'recent': 'Terakhir dibaca',
+              'custom': 'Urutan kustom'
             };
             const filterLabel = AppState.filterStatus === 'finished' ? ' • Selesai Dibaca' : '';
             if (allBooksSortLabel) {
@@ -2491,6 +2554,18 @@
       }
 
       card.addEventListener('click', (e) => {
+        if (window.__suppressNextBookClick) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.__suppressNextBookClick = false;
+          return;
+        }
+        if (AppState.isReorderMode && !isRecentItem) {
+          e.preventDefault();
+          e.stopPropagation();
+          showToast('Tahan dan geser buku untuk memindahkan posisinya.');
+          return;
+        }
         if (AppState.isSelectionMode && !isRecentItem) {
           e.stopPropagation();
           toggleBookSelectionDirect(book.id);
@@ -2623,7 +2698,8 @@
         'added_asc': 'Terlama ditambahkan',
         'title_asc': 'Judul (A-Z)',
         'title_desc': 'Judul (Z-A)',
-        'recent': 'Terakhir dibaca'
+        'recent': 'Terakhir dibaca',
+        'custom': 'Urutan kustom'
       };
       const filterLabel = AppState.filterStatus === 'finished' ? ' • Selesai Dibaca' : '';
       if (allBooksSortLabel) {
@@ -2849,6 +2925,318 @@
       });
     }
 
+    function enterReorderMode() {
+      if (AppState.isSelectionMode) {
+        AppState.isSelectionMode = false;
+        AppState.selectedBookIds.clear();
+        document.getElementById('library-selection-header')?.classList.add('hidden');
+        refreshSelectionBadges();
+      }
+      AppState.isReorderMode = true;
+      if (libraryView) libraryView.classList.add('reorder-mode');
+      document.getElementById('library-normal-header')?.classList.add('hidden');
+      document.getElementById('library-reorder-header')?.classList.remove('hidden');
+      if (libraryMenuDropdown) libraryMenuDropdown.classList.add('hidden');
+      renderIconsSafe();
+      showToast('Sentuh dan geser buku untuk mengatur letaknya.');
+    }
+
+    function exitReorderMode() {
+      AppState.isReorderMode = false;
+      if (libraryView) libraryView.classList.remove('reorder-mode');
+      document.getElementById('library-reorder-header')?.classList.add('hidden');
+      document.getElementById('library-normal-header')?.classList.remove('hidden');
+    }
+
+    document.getElementById('menu-enter-reorder')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      enterReorderMode();
+    });
+
+    document.getElementById('btn-exit-reorder')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      exitReorderMode();
+    });
+
+    function commitShelfDragOrder() {
+      if (!booksGrid) return;
+      const domIds = Array.from(booksGrid.querySelectorAll('.book-card-item'))
+        .map(el => el.dataset.bookId)
+        .filter(Boolean);
+      if (domIds.length === 0) return;
+
+      const fullCurrentIds = (AppState.sortBy === 'custom' && AppState.customOrder.length > 0)
+        ? sortBooksList(AppState.allBooksMeta, 'custom').map(b => b.id)
+        : getSortedBaseBooksList().map(b => b.id);
+
+      const allIdsSet = new Set(AppState.allBooksMeta.map(b => b.id));
+      const mergedOrder = [];
+      const seen = new Set();
+
+      fullCurrentIds.forEach(id => {
+        if (allIdsSet.has(id) && !seen.has(id)) {
+          seen.add(id);
+          mergedOrder.push(id);
+        }
+      });
+      AppState.allBooksMeta.forEach(b => {
+        if (!seen.has(b.id)) {
+          seen.add(b.id);
+          mergedOrder.push(b.id);
+        }
+      });
+
+      const domSet = new Set(domIds);
+      const slotPositions = [];
+      mergedOrder.forEach((id, idx) => {
+        if (domSet.has(id)) slotPositions.push(idx);
+      });
+      domIds.forEach((id, i) => {
+        if (i < slotPositions.length) {
+          mergedOrder[slotPositions[i]] = id;
+        } else if (!mergedOrder.includes(id)) {
+          mergedOrder.push(id);
+        }
+      });
+
+      AppState.customOrder = mergedOrder;
+      AppState.sortBy = 'custom';
+      SafeStorage.setItem('readest_custom_order_v1', JSON.stringify(mergedOrder));
+      SafeStorage.setItem('readest_sort_by', 'custom');
+      invalidateSortedBaseCache();
+
+      const sortedBase = getSortedBaseBooksList();
+      const q = (searchInput ? searchInput.value : '').toLowerCase().trim();
+      AppState.filteredBooksMeta = q
+        ? sortedBase.filter(b => (b._searchText || '').indexOf(q) !== -1)
+        : sortedBase;
+      AppState.lastSearchQuery = q;
+      AppState.lastSearchFilterStatus = AppState.filterStatus;
+      AppState.lastSearchSortBy = 'custom';
+      AppState.lastSearchTotalBooks = AppState.allBooksMeta.length;
+
+      const filterLabel = AppState.filterStatus === 'finished' ? ' • Selesai Dibaca' : '';
+      if (allBooksSortLabel) {
+        allBooksSortLabel.innerText = `${AppState.filteredBooksMeta.length} buku${filterLabel} • Urutan kustom`;
+      }
+      updateBookshelfUI();
+    }
+
+    (function initShelfDragAndDrop() {
+      if (!booksGrid) return;
+      let dragCard = null;
+      let ghostEl = null;
+      let holdTimer = null;
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let offsetX = 0;
+      let offsetY = 0;
+      let lastClientX = 0;
+      let lastClientY = 0;
+      let autoScrollRaf = null;
+      let activeInputType = null;
+
+      function clearHoldTimer() {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      }
+
+      function stopAutoScroll() {
+        if (autoScrollRaf) {
+          cancelAnimationFrame(autoScrollRaf);
+          autoScrollRaf = null;
+        }
+      }
+
+      function runAutoScroll() {
+        if (!isDragging || !libraryView) {
+          autoScrollRaf = null;
+          return;
+        }
+        const viewRect = libraryView.getBoundingClientRect();
+        const edgeZone = 75;
+        let delta = 0;
+        if (lastClientY < viewRect.top + edgeZone) {
+          delta = -Math.max(4, Math.round((viewRect.top + edgeZone - lastClientY) / 5));
+        } else if (lastClientY > viewRect.bottom - edgeZone) {
+          delta = Math.max(4, Math.round((lastClientY - (viewRect.bottom - edgeZone)) / 5));
+        }
+        if (delta !== 0) {
+          libraryView.scrollTop += delta;
+          swapCardAtPoint(lastClientX, lastClientY);
+        }
+        autoScrollRaf = requestAnimationFrame(runAutoScroll);
+      }
+
+      function beginDrag(card, clientX, clientY) {
+        if (!card || isDragging) return;
+        isDragging = true;
+        dragCard = card;
+        window.__suppressNextBookClick = true;
+
+        const rect = card.getBoundingClientRect();
+        offsetX = clientX - rect.left;
+        offsetY = clientY - rect.top;
+        lastClientX = clientX;
+        lastClientY = clientY;
+
+        ghostEl = card.cloneNode(true);
+        ghostEl.classList.add('book-card-floating-ghost');
+        ghostEl.style.width = rect.width + 'px';
+        ghostEl.style.height = rect.height + 'px';
+        ghostEl.style.left = (clientX - offsetX) + 'px';
+        ghostEl.style.top = (clientY - offsetY) + 'px';
+        document.body.appendChild(ghostEl);
+
+        card.classList.add('drag-placeholder');
+
+        try {
+          if (navigator.vibrate) navigator.vibrate(20);
+        } catch (_) {}
+
+        stopAutoScroll();
+        autoScrollRaf = requestAnimationFrame(runAutoScroll);
+      }
+
+      function swapCardAtPoint(clientX, clientY) {
+        if (!dragCard) return;
+        const targetEl = document.elementFromPoint(clientX, clientY);
+        const overCard = targetEl ? targetEl.closest('#books-grid .book-card-item') : null;
+        if (!overCard || overCard === dragCard || overCard.parentNode !== booksGrid) return;
+
+        const overRect = overCard.getBoundingClientRect();
+        const cards = Array.from(booksGrid.children);
+        const dragIdx = cards.indexOf(dragCard);
+        const overIdx = cards.indexOf(overCard);
+        if (dragIdx === -1 || overIdx === -1) return;
+
+        if (AppState.viewMode === 'list') {
+          const insertAfter = clientY > overRect.top + overRect.height / 2;
+          booksGrid.insertBefore(dragCard, insertAfter ? overCard.nextSibling : overCard);
+        } else {
+          if (dragIdx < overIdx) {
+            booksGrid.insertBefore(dragCard, overCard.nextSibling);
+          } else {
+            booksGrid.insertBefore(dragCard, overCard);
+          }
+        }
+      }
+
+      function moveDrag(clientX, clientY) {
+        if (!isDragging || !ghostEl) return;
+        lastClientX = clientX;
+        lastClientY = clientY;
+        ghostEl.style.left = (clientX - offsetX) + 'px';
+        ghostEl.style.top = (clientY - offsetY) + 'px';
+        swapCardAtPoint(clientX, clientY);
+      }
+
+      function finishDrag() {
+        clearHoldTimer();
+        stopAutoScroll();
+        if (isDragging) {
+          if (ghostEl) {
+            ghostEl.remove();
+            ghostEl = null;
+          }
+          if (dragCard) {
+            dragCard.classList.remove('drag-placeholder');
+          }
+          isDragging = false;
+          dragCard = null;
+          commitShelfDragOrder();
+          setTimeout(() => { window.__suppressNextBookClick = false; }, 120);
+        } else {
+          dragCard = null;
+        }
+        activeInputType = null;
+      }
+
+      booksGrid.addEventListener('touchstart', (e) => {
+        if (AppState.isSelectionMode || !e.touches || e.touches.length !== 1) return;
+        const card = e.target.closest('.book-card-item');
+        if (!card) return;
+        activeInputType = 'touch';
+        const t = e.touches[0];
+        startX = t.clientX;
+        startY = t.clientY;
+        dragCard = card;
+        clearHoldTimer();
+        if (!AppState.isReorderMode) {
+          holdTimer = setTimeout(() => {
+            if (dragCard && activeInputType === 'touch') {
+              beginDrag(dragCard, startX, startY);
+            }
+          }, 350);
+        }
+      }, { passive: true });
+
+      booksGrid.addEventListener('touchmove', (e) => {
+        if (activeInputType !== 'touch' || !e.touches || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        if (!isDragging) {
+          const dist = Math.hypot(t.clientX - startX, t.clientY - startY);
+          if (AppState.isReorderMode && dist > 5 && dragCard) {
+            e.preventDefault();
+            beginDrag(dragCard, t.clientX, t.clientY);
+            moveDrag(t.clientX, t.clientY);
+          } else if (dist > 10) {
+            clearHoldTimer();
+            dragCard = null;
+          }
+        } else {
+          e.preventDefault();
+          moveDrag(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+
+      booksGrid.addEventListener('touchend', finishDrag, { passive: true });
+      booksGrid.addEventListener('touchcancel', finishDrag, { passive: true });
+
+      booksGrid.addEventListener('mousedown', (e) => {
+        if (AppState.isSelectionMode || e.button !== 0 || activeInputType === 'touch') return;
+        const card = e.target.closest('.book-card-item');
+        if (!card) return;
+        activeInputType = 'mouse';
+        startX = e.clientX;
+        startY = e.clientY;
+        dragCard = card;
+        clearHoldTimer();
+        if (!AppState.isReorderMode) {
+          holdTimer = setTimeout(() => {
+            if (dragCard && activeInputType === 'mouse') {
+              beginDrag(dragCard, startX, startY);
+            }
+          }, 350);
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (activeInputType !== 'mouse') return;
+        if (!isDragging) {
+          const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+          if (AppState.isReorderMode && dist > 5 && dragCard) {
+            beginDrag(dragCard, e.clientX, e.clientY);
+            moveDrag(e.clientX, e.clientY);
+          } else if (dist > 10) {
+            clearHoldTimer();
+            dragCard = null;
+          }
+        } else {
+          moveDrag(e.clientX, e.clientY);
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (activeInputType === 'mouse') finishDrag();
+      });
+    })();
+
     const menuEnterSelection = document.getElementById('menu-enter-selection');
     if (menuEnterSelection) {
       menuEnterSelection.addEventListener('click', (e) => {
@@ -2940,7 +3328,8 @@
         'added_asc': 'Terlama ditambahkan',
         'title_asc': 'Judul (A-Z)',
         'title_desc': 'Judul (Z-A)',
-        'recent': 'Terakhir dibaca'
+        'recent': 'Terakhir dibaca',
+        'custom': 'Urutan kustom'
       };
       const filterLabel = AppState.filterStatus === 'finished' ? ' • Selesai Dibaca' : '';
       if (allBooksSortLabel) {
