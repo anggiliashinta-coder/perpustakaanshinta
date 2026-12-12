@@ -2,7 +2,16 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff" id="meta-theme-color">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Readest Web">
+  <meta name="application-name" content="Readest Web">
+  <link rel="manifest" href="./manifest.json" data-static-pwa="true">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link id="pwa-icon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23059669'/%3E%3Cpath d='M120 136h96c28 0 40 16 40 40v208c-12-16-28-24-48-24h-88V136zm272 0h-96c-28 0-40 16-40 40v208c12-16 28-24 48-24h88V136z' fill='none' stroke='%23ffffff' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <title>Readest Web - EPUB Reader</title>
   
   <!-- Tailwind CSS CDN -->
@@ -15,10 +24,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
 
-  <!-- Google Fonts: Inter, Literata, Merriweather, JetBrains Mono -->
+  <!-- Google Fonts: Inter, Lexend, Literata, Merriweather, JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lexend:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300&display=swap" rel="stylesheet">
   
   <!-- OpenDyslexic Font -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/opendyslexic@1.0.3/dist/opendyslexic/opendyslexic.min.css">
@@ -34,6 +43,12 @@
       --reader-font-weight: 500;
     }
 
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      width: 100%;
+    }
+
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
@@ -42,6 +57,23 @@
       padding: 0;
       overflow: hidden;
       background-color: #ffffff !important;
+    }
+
+    #reader-view {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+    }
+
+    #reader-top-bar {
+      padding-top: env(safe-area-inset-top, 0px);
+      height: calc(3.25rem + env(safe-area-inset-top, 0px));
+    }
+
+    #reader-bottom-bar {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      height: calc(3.25rem + env(safe-area-inset-bottom, 0px));
     }
 
     #reader-view, #viewer-container, #viewer-stage, #viewer {
@@ -102,6 +134,7 @@
     }
 
     .font-merriweather { font-family: 'Merriweather', serif; }
+    .font-lexend { font-family: 'Lexend', sans-serif; }
     .font-literata { font-family: 'Literata', serif; }
     .font-inter { font-family: 'Inter', sans-serif; }
     .font-mono { font-family: 'JetBrains Mono', monospace; }
@@ -263,6 +296,15 @@
             <button id="menu-open-stats" type="button" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-100 flex items-center gap-2.5 text-slate-700 cursor-pointer">
               <i data-lucide="bar-chart-2" class="w-4 h-4 text-indigo-600"></i>
               <span>Statistik Membaca</span>
+            </button>
+            <div class="h-px bg-slate-100 my-1"></div>
+            <button id="menu-toggle-fullscreen" type="button" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-100 flex items-center gap-2.5 text-slate-700 cursor-pointer">
+              <i data-lucide="maximize" class="w-4 h-4 text-slate-600"></i>
+              <span id="menu-fullscreen-label">Layar Penuh</span>
+            </button>
+            <button id="menu-install-pwa" type="button" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-100 flex items-center gap-2.5 text-emerald-700 font-medium cursor-pointer">
+              <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i>
+              <span id="menu-install-label">Instal Aplikasi</span>
             </button>
           </div>
         </div>
@@ -452,6 +494,10 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-toggle-fullscreen" type="button" title="Layar Penuh" class="p-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100 active:scale-95 transition flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="maximize" class="w-5 h-5"></i>
+          <span class="text-xs font-semibold hidden sm:inline">Layar Penuh</span>
+        </button>
         <button id="btn-toggle-toc-top" type="button" title="Daftar Isi" class="p-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100 active:scale-95 transition flex items-center gap-1.5 cursor-pointer">
           <i data-lucide="list" class="w-5 h-5"></i>
           <span class="text-xs font-semibold hidden sm:inline">Daftar Isi</span>
@@ -706,6 +752,7 @@
                 <button data-font="Merriweather" type="button" class="font-btn py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-serif text-slate-700 hover:bg-slate-50 transition text-center cursor-pointer">Merriweather</button>
                 <button data-font="Literata" type="button" class="font-btn py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-serif text-slate-700 hover:bg-slate-50 transition text-center cursor-pointer">Literata</button>
                 <button data-font="JetBrains Mono" type="button" class="font-btn py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-mono text-slate-700 hover:bg-slate-50 transition text-center cursor-pointer">Mono</button>
+                <button data-font="Lexend" type="button" class="font-btn py-2.5 px-3 rounded-xl border border-slate-200 text-xs text-slate-700 hover:bg-slate-50 transition text-center cursor-pointer" style="font-family: 'Lexend', sans-serif;">Lexend</button>
                 <button data-font="OpenDyslexic" type="button" class="font-btn py-2.5 px-3 rounded-xl border border-slate-200 text-xs text-slate-700 hover:bg-slate-50 transition text-center cursor-pointer" style="font-family: 'OpenDyslexic', sans-serif;">Dyslexic</button>
               </div>
             </div>
@@ -785,6 +832,27 @@
       </div>
 
       <div class="space-y-2">
+        <label for="translate-source-lang" class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Bahasa Asal (Sumber)</label>
+        <select id="translate-source-lang" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500/40 cursor-pointer">
+          <option value="auto">Deteksi Otomatis (Auto Detect)</option>
+          <option value="en">English (Inggris)</option>
+          <option value="ja">Jepang (日本語)</option>
+          <option value="ko">Korea (한국어)</option>
+          <option value="zh-CN">Mandarin (中文)</option>
+          <option value="ar">Arab (العربية)</option>
+          <option value="es">Spanyol (Español)</option>
+          <option value="fr">Prancis (Français)</option>
+          <option value="de">Jerman (Deutsch)</option>
+          <option value="pt">Portugis (Português)</option>
+          <option value="it">Italia (Italiano)</option>
+          <option value="ru">Rusia (Русский)</option>
+          <option value="nl">Belanda (Nederlands)</option>
+          <option value="tr">Turki (Türkçe)</option>
+          <option value="id">Bahasa Indonesia</option>
+        </select>
+      </div>
+
+      <div class="space-y-2">
         <label for="translate-target-lang" class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Bahasa Tujuan</label>
         <select id="translate-target-lang" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500/40 cursor-pointer">
           <option value="id">Bahasa Indonesia (Gaya Novel)</option>
@@ -800,66 +868,9 @@
       </div>
 
       <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/70 text-xs leading-relaxed">
-        <span class="font-semibold text-emerald-900 block">Google Translate Web (Arti Sesungguhnya)</span>
+        <span class="font-semibold text-emerald-900 block">Google Translate + Chrome Web Translate (Gabungan Alami)</span>
         <span class="text-[11px] text-emerald-700/90">Menerjemahkan seluruh bab berdasarkan arti yang sesungguhnya dengan bahasa baku, tanpa bahasa gaul (slang), dan tanpa arti kiasan.</span>
       </div>
-
-      <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200/70 space-y-2.5">
-        <label class="flex items-start gap-2.5 cursor-pointer">
-          <input type="checkbox" id="translate-gemini-refine" class="mt-0.5 w-4 h-4 accent-blue-600 rounded cursor-pointer">
-          <div class="text-xs leading-relaxed">
-            <span class="font-semibold text-blue-950 block">AI Penyunting Arti Sesungguhnya (Google AI Studio • Tanpa Pop-up)</span>
-            <span class="text-[11px] text-blue-800/80">Menyunting hasil Google Translate agar tetap sesuai arti sesungguhnya, baku, bebas slang, dan tanpa arti kiasan, tanpa pop-up login.</span>
-          </div>
-        </label>
-        <div id="gemini-config-row" class="hidden pl-6 space-y-2">
-          <input type="password" id="translate-gemini-key" autocomplete="off" placeholder="Tempel API Key Gemini gratis (AIza...)" class="w-full px-3 py-1.5 rounded-lg border border-blue-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500/40">
-          <select id="translate-gemini-model" class="w-full px-3 py-1.5 rounded-lg border border-blue-200 bg-white text-xs font-medium text-slate-800 outline-none focus:ring-2 focus:ring-blue-500/40 cursor-pointer">
-            <option value="auto">Otomatis (Gemini Flash Lite → Flash)</option>
-            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (Cepat)</option>
-            <option value="gemini-3.5-flash">Gemini 3.5 Flash (Kualitas Sastra)</option>
-            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</option>
-          </select>
-          <div class="flex items-center justify-between gap-2">
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-blue-700 hover:underline">Buat API Key Gratis</a>
-            <button id="btn-test-gemini-key" type="button" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold whitespace-nowrap transition cursor-pointer">
-              Tes Koneksi Key
-            </button>
-          </div>
-          <p id="gemini-key-status" class="text-[11px] text-blue-800/80 hidden"></p>
-        </div>
-      </div>
-
-      <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200/60 space-y-2.5">
-        <label class="flex items-start gap-2.5 cursor-pointer">
-          <input type="checkbox" id="translate-puter-refine" class="mt-0.5 w-4 h-4 accent-indigo-600 rounded cursor-pointer">
-          <div class="text-xs leading-relaxed">
-            <span class="font-semibold text-indigo-950 block">Opsional: AI Penyunting Puter.js (Butuh Pop-up Login)</span>
-            <span class="text-[11px] text-indigo-800/80">Alternatif tanpa API key jika Anda membuka file ini di tab browser penuh yang mengizinkan pop-up.</span>
-          </div>
-        </label>
-        <div id="puter-model-row" class="hidden pl-6 space-y-2">
-          <select id="translate-puter-model" class="w-full px-3 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs font-medium text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-pointer">
-            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (Cepat &amp; Luwes)</option>
-            <option value="gpt-4o-mini">GPT-4o Mini (Halus &amp; Stabil)</option>
-            <option value="gpt-5-nano">GPT-5 Nano (Ringan)</option>
-          </select>
-          <div class="flex items-center justify-between gap-2">
-            <span id="puter-auth-status" class="text-[11px] text-indigo-800/80">Memeriksa status Puter.js...</span>
-            <button id="btn-puter-signin" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold whitespace-nowrap transition cursor-pointer">
-              Hubungkan Puter
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-100 cursor-pointer">
-        <input type="checkbox" id="translate-fiction-pronouns" class="mt-0.5 w-4 h-4 accent-emerald-600 rounded cursor-pointer">
-        <div class="text-xs leading-relaxed">
-          <span class="font-semibold text-slate-800 block">Gunakan Kata Ganti Aku / Kamu</span>
-          <span class="text-[11px] text-slate-500">Mengubah kata ganti saya/anda menjadi aku/kamu (-ku/-mu) dengan tetap menjaga arti sesungguhnya tanpa slang atau kiasan.</span>
-        </div>
-      </label>
 
       <div id="translate-progress-wrap" class="hidden space-y-1.5 bg-emerald-50/70 border border-emerald-100 rounded-xl p-3">
         <div class="flex items-center justify-between text-xs">
@@ -890,6 +901,44 @@
       <p class="text-[11px] text-slate-400 leading-relaxed">
         Halaman yang sedang Anda baca diterjemahkan terlebih dahulu dalam hitungan detik, lalu sisa bab dilanjutkan otomatis di latar belakang.
       </p>
+    </div>
+  </div>
+
+  <!-- ==================== 4C. MODAL INSTAL APLIKASI CHROME (PWA) ==================== -->
+  <div id="install-pwa-modal" class="notranslate fixed inset-0 z-50 hidden">
+    <div id="install-pwa-backdrop" class="absolute inset-0 bg-black/40 backdrop-blur-xs"></div>
+    <div class="absolute bottom-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:w-[420px] bg-white text-slate-900 rounded-t-[28px] sm:rounded-3xl shadow-2xl z-10 border border-slate-200/80 p-5 space-y-4 font-sans select-none">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+            <i data-lucide="download" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm">Instal Readest Web</h3>
+            <p class="text-[11px] text-slate-500">Mode layar penuh (PWA) di Chrome</p>
+          </div>
+        </div>
+        <button id="btn-close-install-modal" type="button" title="Tutup" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="install-pwa-status" class="text-xs text-slate-600 leading-relaxed space-y-2.5">
+        <p>Untuk menginstal sebagai aplikasi layar penuh melalui Google Chrome:</p>
+        <ol class="list-decimal pl-4 space-y-1.5 text-slate-700">
+          <li><b>Chrome Android:</b> Ketuk ikon menu <b>⋮</b> di pojok kanan atas, lalu pilih <b>Tambahkan ke layar utama</b> atau <b>Instal aplikasi</b>.</li>
+          <li><b>Chrome Desktop:</b> Klik ikon <b>Instal</b> di ujung kanan bilah alamat (atau menu <b>⋮ &gt; Simpan dan bagikan &gt; Instal halaman sebagai aplikasi</b>).</li>
+        </ol>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button id="btn-trigger-native-install" type="button" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer">
+          Instal Sekarang
+        </button>
+        <button id="btn-ok-install-modal" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+          Mengerti
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1054,7 +1103,10 @@
       'check-circle': '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>',
       'rotate-ccw': '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
       'languages': '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>',
-      'trash-2': '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>'
+      'trash-2': '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+      'maximize': '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+      'minimize': '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>',
+      'download': '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>'
     };
 
     function renderIconsSafe() {
@@ -3629,7 +3681,7 @@
 
     function centerChapterDotDividers(root) {
       if (!root) return;
-      const blocks = root.querySelectorAll('p, div, h1, h2, h3, h4, h5, h6');
+      const blocks = root.querySelectorAll('section:not([data-front-matter="true"]) p, section:not([data-front-matter="true"]) div, section:not([data-front-matter="true"]) h1, section:not([data-front-matter="true"]) h2, section:not([data-front-matter="true"]) h3, section:not([data-front-matter="true"]) h4, section:not([data-front-matter="true"]) h5, section:not([data-front-matter="true"]) h6');
       blocks.forEach((el) => {
         const text = (el.textContent || '').trim();
         if (text.length >= 3 && /^[\s•·●○◦.*-]+$/.test(text)) {
@@ -3642,8 +3694,9 @@
       if (!root) return;
       const sections = Array.from(root.querySelectorAll('section'));
 
-      // Cari indeks Bab 1 / Chapter 1 / Prolog agar halaman pembuka & kata pengantar sebelumnya tidak ikut diubah tata letaknya
+      // Cari indeks Bab 1 / Chapter 1 agar halaman pembuka, kata pengantar, hingga prolog tidak ikut diubah tata letaknya
       let firstStoryIdx = -1;
+      let lastPrologIdx = -1;
       for (let i = 0; i < sections.length; i++) {
         const sec = sections[i];
         const headingText = Array.from(sec.querySelectorAll('h1, h2, h3'))
@@ -3652,26 +3705,45 @@
         const leadText = (sec.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 220);
         const href = (sec.dataset.chapterHref || sec.dataset.fullPath || '').toLowerCase();
 
+        if (/\b(prolog|prologue)\b/i.test(headingText) || /(prolog|prologue)/i.test(href)) {
+          lastPrologIdx = i;
+        }
+
         if (
-          /\b(chapter|bab)\s*(1|one|satu|i)\b/i.test(headingText) ||
-          /^\s*(chapter|bab)\s*(1|one|satu|i)\b/i.test(leadText) ||
-          /\b(prolog|prologue)\b/i.test(headingText) ||
-          /(chapter[-_ ]?0*1|bab[-_ ]?0*1|prolog)/i.test(href)
+          /\b(chapter|bab)\s*(0*1|one|satu|i)\b/i.test(headingText) ||
+          /^\s*(chapter|bab)\s*(0*1|one|satu|i)\b/i.test(leadText) ||
+          /(chapter[-_ ]?0*1|bab[-_ ]?0*1)(?!\d)/i.test(href)
         ) {
           firstStoryIdx = i;
           break;
         }
       }
 
-      const frontMatterRx = /\b(copyright|hak cipta|all rights reserved|table of contents|daftar isi|dedication|persembahan|acknowledg|ucapan terima kasih|kata pengantar|foreword|preface|prakata|pendahuluan|synopsis|sinopsis|blurb|songlist|playlist|family tree|trigger warning|content warning|author'?s? note|catatan penulis|about the author|tentang penulis)\b/i;
+      if (firstStoryIdx === -1) {
+        for (let i = Math.max(0, lastPrologIdx + 1); i < sections.length; i++) {
+          const sec = sections[i];
+          const headingText = Array.from(sec.querySelectorAll('h1, h2, h3'))
+            .map(h => (h.textContent || '').replace(/\s+/g, ' ').trim())
+            .join(' ');
+          if (/^(0*1|one|satu|i)$/i.test(headingText)) {
+            firstStoryIdx = i;
+            break;
+          }
+        }
+      }
+
+      const frontMatterRx = /\b(copyright|hak cipta|all rights reserved|table of contents|contents|daftar isi|dedication|persembahan|acknowledg|ucapan terima kasih|kata pengantar|foreword|preface|prakata|pendahuluan|synopsis|sinopsis|blurb|songlist|playlist|family tree|trigger warning|content warning|author'?s? note|catatan penulis|about the author|tentang penulis|prolog|prologue)\b/i;
 
       sections.forEach((sec, idx) => {
         const href = (sec.dataset.chapterHref || sec.dataset.fullPath || '').toLowerCase();
         const leadText = (sec.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 300);
         const isBeforeChapterOne = firstStoryIdx > 0 && idx < firstStoryIdx;
+        const tocLinkCount = sec.querySelectorAll('a[href]').length;
+        const isTocSection = tocLinkCount >= 4 || /^\s*(isi|contents|table of contents|daftar isi)\b/i.test(leadText);
         const isExplicitFrontMatter =
-          /(cover|titlepage|copyright|toc|nav|dedication|foreword|preface|acknowledg|frontmatter)/i.test(href) ||
-          (idx < 12 && frontMatterRx.test(leadText));
+          /(cover|titlepage|copyright|toc|contents|nav|dedication|foreword|preface|acknowledg|frontmatter|prolog|prologue)/i.test(href) ||
+          isTocSection ||
+          (idx < 15 && frontMatterRx.test(leadText));
 
         if (isBeforeChapterOne || isExplicitFrontMatter) {
           sec.setAttribute('data-front-matter', 'true');
@@ -4640,6 +4712,8 @@ ${scopeEpubCssToViewer(body)}
 
       const activeBg = s.theme === 'light' ? '#ffffff' : t.bodyBg;
       const activeText = s.theme === 'light' ? '#09090b' : t.textColor;
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) metaTheme.setAttribute('content', activeBg);
 
       if (readerViewEl) readerViewEl.style.setProperty('background-color', activeBg, 'important');
       if (viewerContainerEl) viewerContainerEl.style.setProperty('background-color', activeBg, 'important');
@@ -4663,6 +4737,9 @@ ${scopeEpubCssToViewer(body)}
       } else if (s.fontFamily === 'JetBrains Mono') {
         actualFont = "'JetBrains Mono', monospace";
         fontClass = "font-mono";
+      } else if (s.fontFamily === 'Lexend') {
+        actualFont = "'Lexend', sans-serif";
+        fontClass = "font-lexend";
       } else if (s.fontFamily === 'Inter') {
         actualFont = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
         fontClass = "font-inter";
@@ -4735,6 +4812,14 @@ ${scopeEpubCssToViewer(body)}
             }
 
             #viewer.book-content {
+              color: ${activeText} !important;
+              font-size: 18px;
+              line-height: 1.65;
+              word-break: break-word;
+              -webkit-font-smoothing: antialiased;
+            }
+
+            #viewer.book-content section:not([data-front-matter="true"]) {
               text-align: ${pAlign} !important;
               text-justify: inter-word !important;
               font-family: ${actualFont} !important;
@@ -4746,7 +4831,7 @@ ${scopeEpubCssToViewer(body)}
               -webkit-hyphens: ${pHyphens} !important;
             }
 
-            #viewer.book-content p[data-empty-spacer="true"] {
+            #viewer.book-content section:not([data-front-matter="true"]) p[data-empty-spacer="true"] {
               margin-top: 0px !important;
               margin-bottom: 0.25em !important;
               line-height: 1 !important;
@@ -5145,14 +5230,10 @@ ${scopeEpubCssToViewer(body)}
       isTranslated: false,
       runId: 0,
       abortController: null,
+      sourceLang: SafeStorage.getItem('readest_translate_source_lang') || 'auto',
+      detectedSourceLang: null,
       targetLang: SafeStorage.getItem('readest_translate_lang') || 'id',
-      aiRefine: SafeStorage.getItem('readest_translate_ai_refine') === 'true',
-      geminiRefine: SafeStorage.getItem('readest_translate_gemini_refine') === 'true',
-      geminiApiKey: SafeStorage.getItem('readest_gemini_api_key') || '',
-      geminiModel: SafeStorage.getItem('readest_gemini_model') || 'auto',
-      puterRefine: SafeStorage.getItem('readest_translate_puter_refine') === 'true',
-      puterModel: SafeStorage.getItem('readest_translate_puter_model') || 'gemini-3.5-flash-lite',
-      fictionPronouns: SafeStorage.getItem('readest_translate_fiction_v3') === 'true',
+      fictionPronouns: true,
       novelPolish: false,
       glossaryText: SafeStorage.getItem('readest_translate_glossary') || '',
       cache: new Map(),
@@ -5254,8 +5335,8 @@ ${scopeEpubCssToViewer(body)}
         [/\bemang\b/gi, 'memang'],
         [/\b(doang|doank)\b/gi, 'saja'],
         [/\bbikin\b/gi, 'membuat'],
-        [/\b(gue|gw|gua)\b/gi, 'saya'],
-        [/\b(loe|lo|lu)\b/gi, 'anda'],
+        [/\b(gue|gw|gua)\b/gi, 'aku'],
+        [/\b(loe|lo|lu)\b/gi, 'kamu'],
         [/\bcuma\b/gi, 'hanya'],
         [/\bngomong-ngomong\b/gi, 'omong-omong'],
         [/\bngomong\b/gi, 'berbicara'],
@@ -5299,41 +5380,186 @@ ${scopeEpubCssToViewer(body)}
       return out;
     }
 
-    function applyFictionPronounsOnly(text) {
+    function applyFictionPronounsOnly(text, originalText = '') {
       if (!text) return text;
       let out = text;
-      const possNouns = 'wajah|mata|hati|tangan|jari|bibir|mulut|pipi|kening|dahi|leher|punggung|dada|perut|kaki|lutut|rambut|kepala|bahu|lengan|telinga|hidung|lidah|kulit|darah|napas|langkah|tubuh|badan|diri|jiwa|pikiran|benak|otak|ingatan|memori|perasaan|emosi|suara|nada|tatapan|senyum|senyuman|tawa|tangis|air mata|nama|gelar|keluarga|orang tua|ayah|ibu|mama|papa|kakak|adik|saudara|anak|suami|istri|pasangan|kekasih|pacar|teman|sahabat|rekan|bos|pelayan|guru|murid|tetangga|musuh|rumah|kamar|apartemen|kantor|sekolah|kampus|mobil|motor|sepeda|tas|buku|ponsel|telepon|uang|harta|barang|baju|pakaian|sepatu|sandal|jaket|mantel|topi|kacamata|jam|cincin|kalung|gelang|dompet|kunci|surat|pesan|foto|gambar|catatan|meja|kursi|pintu|jendela|gelas|piring|kopi|teh|makanan|minuman|hadiah|sisi|hadapan|pangkuan|pelukan|genggaman|senjata|pekerjaan|tugas|masalah|rahasia|rencana|tujuan|harapan|impian|mimpi|hidup|kehidupan|masa depan|masa lalu|waktu|hari|malam|dunia|kisah|cerita|kata|ucapan|pertanyaan|jawaban|keputusan|pilihan|kesalahan|keberanian|kekuatan|kelemahan|milik';
+      const orig = originalText || '';
+      const hasOrig = Boolean(orig.trim());
+      const hasMe = !hasOrig || /\bme\b/i.test(orig);
+      const hasMy = !hasOrig || /\b(?:my|mine|myself)\b/i.test(orig);
+      const hasYour = !hasOrig || /\b(?:your|yours|yourself)\b/i.test(orig);
+      const hasYouOnly = hasOrig && /\byou(?:'re|'ve|'ll|'d)?\b/i.test(orig) && !/\b(?:your|yours|yourself)\b/i.test(orig);
 
+      const possNouns = 'wajah|mata|hati|tangan|jari|bibir|mulut|pipi|kening|dahi|leher|punggung|dada|perut|kaki|lutut|rambut|kepala|bahu|lengan|telinga|hidung|lidah|kulit|darah|napas|jantung|nadi|keringat|luka|bekas luka|langkah|tubuh|badan|diri|jiwa|pikiran|benak|otak|ingatan|memori|perasaan|emosi|amarah|kemarahan|ketakutan|kekhawatiran|kebahagiaan|kesedihan|rasa sakit|suara|nada|tatapan|senyum|senyuman|tawa|tangis|air mata|nama|gelar|keluarga|kerabat|orang tua|ayah|ibu|mama|papa|kakak|adik|saudara|sepupu|paman|bibi|kakek|nenek|cucu|keponakan|mertua|menantu|ipar|anak|suami|istri|pasangan|kekasih|pacar|tunangan|mantan|teman|sahabat|rekan|bos|pelayan|guru|murid|dokter|perawat|tetangga|musuh|rumah|kamar|ruangan|apartemen|gedung|kantor|sekolah|kampus|lantai|atap|dinding|kasur|ranjang|bantal|selimut|cermin|lampu|sofa|lemari|mobil|motor|sepeda|tas|buku|ponsel|telepon|telepon seluler|kamera|laptop|komputer|layar|tagihan air|tagihan listrik|tagihan|sewa|gaji|utang|oven|tangki septik|pemilik rumah|wanita tua|tempat|depan|jalan|uang|harta|barang|baju|pakaian|celana|gaun|rok|sepatu|sandal|jaket|mantel|topi|kacamata|jam|cincin|kalung|gelang|dompet|kunci|tiket|jadwal|surat|pesan|foto|gambar|catatan|meja|kursi|pintu|jendela|gelas|cangkir|piring|mangkuk|sendok|garfu|pisau|kopi|teh|makanan|minuman|hadiah|sisi|hadapan|pangkuan|pelukan|genggaman|senjata|pekerjaan|karier|bisnis|perusahaan|tugas|tanggung jawab|beban|masalah|rahasia|rencana|perjalanan|liburan|pesta|pernikahan|pertunangan|hubungan|tujuan|harapan|impian|mimpi|hidup|kehidupan|masa depan|masa lalu|waktu|umur|usia|hari|malam|dunia|kisah|cerita|kata|ucapan|pertanyaan|jawaban|pendapat|saran|ide|gagasan|alasan|niat|maksud|janji|keputusan|pilihan|kesalahan|keberanian|kekuatan|kelemahan|milik|kucing|anjing|dapur|kamar mandi|ruang tamu|halaman|kebun|koper|ransel|payung|dasi|kemeja|kaos|kulkas|kompor|botol|obat|kartu|rekening|tabungan|nomor|alamat|kota|desa|klien|pelanggan|pasien|siswa|mahasiswa|dosen|polisi|pengacara|sopir|kasir|koki';
+      const prepWords = 'untuk|buat|bagi|kepada|pada|dari|dengan|bersama|tentang|oleh';
+      const objVerbs = 'memberi|memberikan|membelikan|mengirimkan|mengatakan|mengingatkan|membantu|menolong|melihat|menatap|memandang|memanggil|menunggu|mencintai|menyayangi|memeluk|mencium|menyentuh|memegang|melindungi|menemani|meninggalkan|membuat|menjadikan|menghubungi|mengajak|mengajar|menyakiti|mempercayai|memahami|mengerti|mendengar|mendengarkan|menemui|mengikuti|menjawab|menanyakan|meminta|menyuruh|mengganggu|mendekati|menghindari|memuji|menyalahkan|memaafkan|mencari|menemukan|menjaga|menolak|menerima|membenci|merindukan|membutuhkan|menginginkan|menyelamatkan|menghentikan|menahan|menarik|mendorong|membawa|mengawasi';
+
+      const subjectFollowWords = new Set([
+        'adalah','akan','sedang','telah','sudah','belum','pernah','masih','baru','hanya','cuma','juga','tidak','bukan','tak','bisa','dapat','mampu','harus','wajib','perlu','butuh','mau','ingin','hendak',
+        'suka','cinta','benci','tahu','ketahui','kenal','ingat','lupa','pikir','rasa','lihat','dengar','bilang','berkata','ucap','tanya','jawab','merasa','melihat','mendengar','memikirkan','mengetahui','mengerti','memahami',
+        'mengira','menganggap','berharap','mencoba','melakukan','membuat','mengambil','memberi','menerima','menolak','pergi','datang','pulang','kembali','masuk','keluar','duduk','berdiri','tidur','bangun','berjalan','berlari',
+        'harapkan','inginkan','lakukan','katakan','sampaikan','ucapkan','punya','memiliki','kecil','besar','muda','tua','makan','minum','kerja','bekerja','sekolah','kuliah','sakit','sehat','lelah','senang','sedih','marah','takut','sibuk','sendiri','lahir','mati','hidup','tinggal','lama','cepat','lambat','lagi','pun','yang','baca','tulis','tonton','beli','jual','bawa','kirim','pakai','gunakan','coba','pelajari'
+      ]);
+      const isSubjectNext = (nextWord) => {
+        if (!nextWord) return false;
+        const nw = nextWord.toLowerCase();
+        return subjectFollowWords.has(nw) || nw.startsWith('me') || nw.startsWith('ber') || nw.startsWith('ter') || nw.startsWith('di');
+      };
+
+      // Aturan You -> kamu (jangan ubah objek "kamu" menjadi "-mu")
+      out = out.replace(/\b(anda|Anda)\s+(semua|sekalian)\b/g, (_, a, b) => `${a[0] === 'A' ? 'Kalian' : 'kalian'} ${b}`);
+
+      // Aturan My -> -ku
+      if (hasMy) {
+        out = out
+          .replace(/\bdiri (?:saya|aku) sendiri\b/gi, (m) => m[0] === 'D' ? 'Diriku sendiri' : 'diriku sendiri')
+          .replace(/\b(milik|punya)\s+(?:saya|aku)\b/gi, (_, w) => `${w}ku`)
+          .replace(/\b(wajah|mata|hati|jantung|tangan|jari|bibir|mulut|pipi|kening|dahi|leher|punggung|dada|perut|kaki|lutut|rambut|kepala|bahu|lengan|telinga|hidung|lidah|kulit|darah|napas|suara|tatapan|senyum|senyuman|tawa|tangis|air mata|nama|ayah|ibu|mama|papa|kakak|adik|saudara|anak|suami|istri|pasangan|kekasih|pacar|teman|sahabat|rekan|bos|guru|murid|tetangga|ponsel|telepon|mobil|motor|tas|buku|pintu|jendela|oven|tagihan air|tagihan listrik|tagihan|uang|dompet|kunci|milik|wanita tua)\s+(?:saya|aku)\b/gi, (_, w) => `${w}ku`)
+          .replace(new RegExp(`\\b(${possNouns})\\s+(?:saya|aku)(?:\\s+([a-zA-Z\\u00C0-\\u024F]+))?\\b`, 'gi'), (full, w, nextWord) => {
+            if (isSubjectNext(nextWord)) return `${w} aku ${nextWord}`;
+            return `${w}ku${nextWord ? ' ' + nextWord : ''}`;
+          });
+      }
+
+      // Aturan Your -> -mu (hanya jika teks asli memakai your/yours/yourself)
+      if (hasYour) {
+        out = out
+          .replace(/\bdiri (?:anda|kamu) sendiri\b/gi, (m) => m[0] === 'D' ? 'Dirimu sendiri' : 'dirimu sendiri')
+          .replace(/\b(wajah|mata|hati|jantung|tangan|jari|bibir|mulut|pipi|kening|dahi|leher|punggung|dada|perut|kaki|lutut|rambut|kepala|bahu|lengan|telinga|hidung|lidah|kulit|darah|napas|suara|tatapan|senyum|senyuman|tawa|tangis|air mata|nama|ayah|ibu|mama|papa|kakak|adik|saudara|anak|suami|istri|pasangan|kekasih|pacar|teman|sahabat|rekan|bos|guru|murid|tetangga|ponsel|telepon|mobil|motor|tas|buku|pintu|jendela|oven|tagihan air|tagihan listrik|tagihan|uang|dompet|kunci|milik|wanita tua)\s+(?:anda|kamu)\b/gi, (_, w) => `${w}mu`)
+          .replace(new RegExp(`\\b(${possNouns})\\s+(?:anda|kamu)(?:\\s+([a-zA-Z\\u00C0-\\u024F]+))?\\b`, 'gi'), (full, w, nextWord) => {
+            if (isSubjectNext(nextWord)) return `${w} kamu ${nextWord}`;
+            return `${w}mu${nextWord ? ' ' + nextWord : ''}`;
+          });
+      }
+
+      // Jika teks asli hanya memakai "you" (tanpa "your"), ubah akhiran objek -mu kembali menjadi "kamu"
+      if (hasYouOnly) {
+        out = out
+          .replace(new RegExp(`\\b(${prepWords})mu\\b`, 'gi'), (_, p) => `${p} kamu`)
+          .replace(new RegExp(`\\b(${objVerbs})mu\\b`, 'gi'), (_, v) => `${v} kamu`);
+      }
+
+      // Aturan Me -> aku atau -ku sesuai konteks
+      if (hasMe) {
+        out = out
+          .replace(new RegExp(`\\b(${prepWords})\\s+(?:saya|aku)(?:\\s+([a-zA-Z\\u00C0-\\u024F]+))?\\b`, 'gi'), (full, p, nextWord) => {
+            if (isSubjectNext(nextWord)) return `${p} aku ${nextWord}`;
+            return `${p}ku${nextWord ? ' ' + nextWord : ''}`;
+          })
+          .replace(new RegExp(`\\b(${objVerbs})\\s+(?:saya|aku)\\b`, 'gi'), (_, v) => `${v}ku`);
+      }
+
+      // Pastikan semua sisa "saya" -> "aku" dan "anda" -> "kamu"
       out = out
-        .replace(/\b(anda|Anda)\s+(semua|sekalian)\b/g, (_, a, b) => `${a[0] === 'A' ? 'Kalian' : 'kalian'} ${b}`)
-        .replace(/\bdiri saya sendiri\b/gi, (m) => m[0] === 'D' ? 'Diriku sendiri' : 'diriku sendiri')
-        .replace(/\bdiri anda sendiri\b/gi, (m) => m[0] === 'D' ? 'Dirimu sendiri' : 'dirimu sendiri')
-        .replace(new RegExp(`\\b(${possNouns})\\s+saya\\b`, 'gi'), (_, w) => `${w}ku`)
-        .replace(new RegExp(`\\b(${possNouns})\\s+anda\\b`, 'gi'), (_, w) => `${w}mu`)
         .replace(/\bsaya\b/gi, (m) => matchInitialCase(m, 'aku'))
-        .replace(/\banda\b/gi, (m) => matchInitialCase(m, 'kamu'));
+        .replace(/\banda\b/gi, (m, offset, fullStr) => {
+          if (m === m.toUpperCase() && m.length > 1) return 'KAMU';
+          const before = fullStr.slice(0, offset).trimEnd();
+          const atSentenceStart = !before || /[.!?…—\-"“‘'«(\n]$/.test(before);
+          return (atSentenceStart && m[0] === m[0].toUpperCase()) ? 'Kamu' : 'kamu';
+        });
       return out;
     }
 
-    function applyLiteralIndonesianRules(translatedText, originalText) {
+    function applyLiteralIndonesianRules(translatedText, originalText, blockFullText = '') {
       if (!translatedText) return translatedText;
       let out = translatedText;
       const orig = originalText || '';
 
       // Terjemahkan kata ganti "I" selalu sebagai "aku" dan "you" selalu sebagai "kamu", jangan pernah diganti menjadi "ibu", "saya", "Anda", atau lainnya
-      const hasI = /\bI(?:'m|'ve|'ll|'d)?\b/.test(orig);
-      const hasYou = /\byou(?:'re|'ve|'ll|'d)?\b/i.test(orig);
+      const hasI = /\bI(?:'m|'ve|'ll|'d)?\b|\b(?:me|my|mine|myself)\b/i.test(orig);
+      const hasYou = /\b(?:you(?:'re|'ve|'ll|'d)?|your|yours|yourself)\b/i.test(orig);
       const hasYour = /\byour(?:s|self)?\b/i.test(orig);
-      const hasMotherWord = /\b(mom|mommy|mother|mama|ma|woman|lady|madam|ma'am|mrs)\b/i.test(orig);
+      const motherMatches = orig.match(/\b(mom|mommy|momma|mother|mama|mrs|madam|ma'am|okaasan|okaa-san|eomma|umma|omoni|madre|maman|mutter)\b/gi);
+      const hasMotherWord = Boolean(motherMatches && motherMatches.length > 0);
 
+      const ibuSubjectNextPattern = '(?:me[a-z]{3,}|ber[a-z]{3,}|ter[a-z]{3,}|lagi|bisa|tidak|tak|bukan|juga|selalu|masih|hanya|cuma|pernah|mungkin|pasti|tentu|memang|sedang|baru|tetap|terus|mau|ingin|akan|sudah|telah|belum|harus|perlu|butuh|kira|pikir|rasa|harap|tahu|ingat|lupa|suka|cinta|benci|yakin|serius|takut|senang|sedih|marah|lelah|sibuk|siap|kasih|janji|sumpah|lihat|dengar|beri|buat|ambil|cari|temu|pergi|datang|pulang|keluar|masuk|adalah|punya|coba|mulai|henti|duduk|tidur|bangun|jalan|lari|senyum|tawa|tangis|angguk|geleng|tanya|jawab|kata|katakan|bilang|bisik|teriak|peluk|cium|tatap|pandang|pegang|paham|percaya|sadar|tunggu|ikut|bantu|tolong|sangat|benar-benar|langsung|segera|hampir|diam-diam|tiba-tiba|sendiri)';
+      const ibuPronounRx = /(?<!-)\bibu\b(?!-)(?!\s+(?:kota|jari|negara|rumah\s+tangga|mertua|tiri|angkat|kandung|hamil|menyusui|pertiwi|saya|aku|kamu|anda|kami|kita|mereka|dia|itu|ini|nya))/gi;
       if (!hasMotherWord) {
         if (hasI && hasYou) {
-          out = out.replace(/\b(kepada|pada|untuk|buat|bagi|dengan|bersama|tentang|dari|oleh|melihat|menatap|memandang|memanggil|memberi|memberitahu|memberi tahu|mengajak|membantu|menolong|menunggu|mencintai|menyayangi|memeluk|mencium|menyentuh|memegang|melindungi|mengerti|memahami|mendengar|mendengarkan|menemani|tanya|kata|bilang)\s+ibu\b/gi, (_, p) => `${p} kamu`);
-          out = out.replace(/\bibu\b/gi, (m) => matchInitialCase(m, 'aku'));
+          const outHasFirst = /\b(?:saya|aku)\b|[a-z]{2,}ku\b/i.test(out);
+          const outHasSecond = /\b(?:anda|kamu|engkau|kau)\b|[a-z]{2,}mu\b/i.test(out);
+          if (/^["“‘'«\s]*you\b/i.test(orig)) {
+            out = out.replace(/^(\s*["“‘'«\s]*)ibu\b(?!-)/i, (_, lead) => `${lead}Kamu`);
+          } else if (/^["“‘'«\s]*I(?:'m|'ve|'ll|'d)?\b/.test(orig)) {
+            out = out.replace(/^(\s*["“‘'«\s]*)ibu\b(?!-)/i, (_, lead) => `${lead}Aku`);
+          }
+          if (outHasFirst && !outHasSecond) {
+            out = out.replace(ibuPronounRx, (m) => matchInitialCase(m, 'kamu'));
+          } else if (outHasSecond && !outHasFirst) {
+            out = out.replace(ibuPronounRx, (m) => matchInitialCase(m, 'aku'));
+          } else {
+            out = out.replace(/\b(kepada|pada|untuk|buat|bagi|dengan|bersama|tentang|dari|oleh|melihat|menatap|memandang|memanggil|memberi|memberitahu|memberi tahu|mengajak|membantu|menolong|menunggu|mencintai|menyayangi|memeluk|mencium|menyentuh|memegang|melindungi|mengerti|memahami|mendengar|mendengarkan|menemani|tanya|kata|bilang)\s+ibu\b(?!-)/gi, (_, p) => `${p} kamu`);
+            out = out.replace(ibuPronounRx, (m) => matchInitialCase(m, 'aku'));
+          }
         } else if (hasYou) {
-          out = out.replace(/\bibu\b/gi, (m) => matchInitialCase(m, 'kamu'));
+          out = out.replace(ibuPronounRx, (m) => matchInitialCase(m, 'kamu'));
         } else if (hasI) {
-          out = out.replace(/\bibu\b/gi, (m) => matchInitialCase(m, 'aku'));
+          out = out.replace(ibuPronounRx, (m) => matchInitialCase(m, 'aku'));
+        }
+      } else if (hasI) {
+        const fullRef = (blockFullText || out || '');
+        const alreadyTranslatedMotherCount = (fullRef.match(/\b(bu|ibuku|ibumu|ibunya|ibu saya|ibu aku|ibu kamu|ibu anda|mama)\b/gi) || []).length;
+        if (alreadyTranslatedMotherCount >= motherMatches.length) {
+          out = out.replace(ibuPronounRx, (m) => matchInitialCase(m, 'aku'));
+        } else {
+          if (/^["“‘'«\s]*I(?:'m|'ve|'ll|'d)?\b/.test(orig)) {
+            out = out.replace(/^(\s*["“‘'«\s]*)ibu\b(?!-)/i, (_, lead) => `${lead}Aku`);
+          }
+          out = out.replace(/\b(dan|lalu|tapi|tetapi|namun|karena|jika|kalau|ketika|saat|waktu|sementara|bahwa|yang|agar|supaya|meski|meskipun|walaupun|sebelum|sesudah|setelah|sejak|sampai|hingga|bahkan|jadi|maka|lantas|akhirnya|sekarang|nanti|tadi|dulu|pernah|memang|padahal|sebenarnya|jujur|tentu|pasti|mungkin|atau|serta|sambil|selain|kecuali|sebab|walaupun|seolah)\s+ibu\b(?!-)/gi, (_, conj) => `${conj} aku`);
+          const origStartsWithMom = /^["“‘'«\s]*(?:mom|mommy|momma|mother|mama)\b/i.test(orig);
+          out = out.replace(new RegExp(`(?<!-)\\bibu\\s+(${ibuSubjectNextPattern})\\b`, 'gi'), (full, v, offset) => {
+            if (origStartsWithMom && offset <= 3) return full;
+            const cap = full[0] === full[0].toUpperCase();
+            return `${cap ? 'Aku' : 'aku'} ${v}`;
+          });
+          if (blockFullText && /(?:^|\s)ibu\s*$/i.test(out)) {
+            const outTrim = out.trim();
+            const escapedTail = outTrim.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const crossRx = new RegExp(`${escapedTail}\\s+(${ibuSubjectNextPattern})\\b`, 'i');
+            if (crossRx.test(blockFullText)) {
+              out = out.replace(/(?<!-)\bibu(\s*)$/i, (full, sp) => `${full[0] === full[0].toUpperCase() ? 'Aku' : 'aku'}${sp}`);
+            }
+          }
+        }
+      }
+
+      const hasFatherWord = /\b(dad|daddy|father|papa|pa|otoosan|otou-san|chichi|appa|abeoji|padre|pater|vater)\b/i.test(orig);
+      const ayahPronounRx = /(?<!-)\bayah\b(?!-)(?!\s+(?:tiri|angkat|kandung|mertua|saya|aku|kamu|anda|kami|kita|mereka|dia|itu|ini|nya))/gi;
+      if (!hasFatherWord) {
+        if (hasI && hasYou) {
+          const outHasFirst = /\b(?:saya|aku)\b|[a-z]{2,}ku\b/i.test(out);
+          const outHasSecond = /\b(?:anda|kamu|engkau|kau)\b|[a-z]{2,}mu\b/i.test(out);
+          if (/^["“‘'«\s]*you\b/i.test(orig)) {
+            out = out.replace(/^(\s*["“‘'«\s]*)ayah\b(?!-)/i, (_, lead) => `${lead}Kamu`);
+          } else if (/^["“‘'«\s]*I(?:'m|'ve|'ll|'d)?\b/.test(orig)) {
+            out = out.replace(/^(\s*["“‘'«\s]*)ayah\b(?!-)/i, (_, lead) => `${lead}Aku`);
+          }
+          if (outHasFirst && !outHasSecond) {
+            out = out.replace(ayahPronounRx, (m) => matchInitialCase(m, 'kamu'));
+          } else if (outHasSecond && !outHasFirst) {
+            out = out.replace(ayahPronounRx, (m) => matchInitialCase(m, 'aku'));
+          } else {
+            out = out.replace(/\b(kepada|pada|untuk|buat|bagi|dengan|bersama|tentang|dari|oleh|melihat|menatap|memandang|memanggil|memberi|memberitahu|memberi tahu|mengajak|membantu|menolong|menunggu|mencintai|menyayangi|memeluk|mencium|menyentuh|memegang|melindungi|mengerti|memahami|mendengar|mendengarkan|menemani|tanya|kata|bilang)\s+ayah\b(?!-)/gi, (_, p) => `${p} kamu`);
+            out = out.replace(ayahPronounRx, (m) => matchInitialCase(m, 'aku'));
+          }
+        } else if (hasYou) {
+          out = out.replace(ayahPronounRx, (m) => matchInitialCase(m, 'kamu'));
+        } else if (hasI) {
+          out = out.replace(ayahPronounRx, (m) => matchInitialCase(m, 'aku'));
+        }
+      } else if (hasI || hasYou) {
+        if (hasYou) {
+          out = out.replace(/\b(kepada|pada|untuk|buat|bagi|dengan|bersama|tentang|dari|oleh|melihat|menatap|memandang|memanggil|memberi|memberitahu|memberi tahu|mengajak|membantu|menolong|menunggu|mencintai|menyayangi|memeluk|mencium|menyentuh|memegang|melindungi|mengerti|memahami|mendengar|mendengarkan|menemani)\s+ayah\b(?!-)/g, (_, p) => `${p} kamu`);
+        }
+        if (hasI) {
+          if (/^["“‘'«\s]*I(?:'m|'ve|'ll|'d)?\b/.test(orig)) {
+            out = out.replace(/^(\s*["“‘'«\s]*)ayah\b(?!-)/i, (_, lead) => `${lead}Aku`);
+          }
+          out = out.replace(new RegExp(`(?<!-)\\bayah\\s+(${ibuSubjectNextPattern})\\b`, 'gi'), (full, v) => {
+            const cap = full[0] === full[0].toUpperCase();
+            return `${cap ? 'Aku' : 'aku'} ${v}`;
+          });
         }
       }
 
@@ -5347,17 +5573,44 @@ ${scopeEpubCssToViewer(body)}
         ]);
         out = out.replace(/\bmilik\s+(?:saya|aku)\b/gi, (m) => matchInitialCase(m, 'milikku'));
         out = out.replace(/\bdiri\s+(?:saya|aku)\b/gi, (m) => matchInitialCase(m, 'diriku'));
-        out = out.replace(new RegExp(`\\b(${myPossessiveNouns})\\s+saya(?:\\s+([a-zA-Z\\u00C0-\\u024F]+))?\\b`, 'gi'), (full, noun, nextWord) => {
+        const nonPossPrev = new Set([
+          'yang','bahwa','kalau','jika','ketika','saat','waktu','karena','dan','atau','tapi','tetapi','namun','lalu','kemudian','sebelum','sesudah','setelah','agar','supaya','meski','meskipun','walaupun','seperti',
+          'adalah','bukan','tidak','tak','belum','sudah','telah','akan','sedang','masih','hanya','cuma','juga','pun','bahkan','jadi','maka','akhirnya','sekarang','nanti','tadi','dulu','selalu','sering','pernah',
+          'mungkin','pasti','tentu','memang','padahal','sebenarnya','jujur','hampir','baru','tetap','terus','sangat','terlalu','cukup','agak','lebih','paling','di','ke','dari','pada','dalam','untuk','bagi','buat',
+          'dengan','bersama','tentang','oleh','kepada','tanpa','antara','sampai','hingga','sejak','selama','sepanjang','menurut','terhadap','atas','bawah','depan','belakang','samping','luar','sini','situ','sana',
+          'ini','itu','saja','lagi','ya','iya','hei','hai','halo','oh','ah','eh','wah','astaga','aduh','maaf','tolong','silakan','bisa','dapat','boleh','harus','wajib','perlu','butuh','mau','ingin','hendak',
+          'suka','cinta','benci','tahu','kenal','ingat','lupa','pikir','rasa','lihat','dengar','bilang','kata','ucap','ujar','tanya','jawab','balas','sahut','gumam','gerutu','bisik','teriak','seru','keluh','harap',
+          'coba','buat','ambil','beri','cari','temu','pergi','datang','pulang','kembali','masuk','keluar','duduk','berdiri','tidur','bangun','jalan','lari','tinggal','hidup','mati','mulai','berhenti','selesai',
+          'makan','minum','baca','tulis','kerja','main','beli','jual','bayar','pakai','bawa','kirim','buka','tutup','pegang','sentuh','peluk','cium','tatap','pandang','tunggu','ikut','bantu','jaga','simpan','tahan',
+          'minta','ajak','panggil','tolak','percaya','paham','sadar','yakin','takut','senang','sedih','marah','lelah','sibuk','sakit','sehat','kecil','besar','lama','cepat','lambat','jauh','dekat','banyak','sedikit',
+          'semua','setiap','beberapa','apa','siapa','mana','kapan','mengapa','kenapa','bagaimana','sendiri','kalian','kami','kita','mereka','dia','ia','beliau','kamu','anda','aku','saya'
+        ]);
+        out = out.replace(new RegExp(`\\b(${myPossessiveNouns})\\s+(?:saya|aku)(?:\\s+([a-zA-Z\\u00C0-\\u024F]+))?\\b`, 'gi'), (full, noun, nextWord) => {
           const nw = (nextWord || '').toLowerCase();
           if (nw && (subjectFollowWords.has(nw) || nw.startsWith('me') || nw.startsWith('ber'))) {
             return full;
           }
           return `${noun}ku${nextWord ? ' ' + nextWord : ''}`;
         });
+        out = out.replace(/\bpunya\s+(?:saya|aku)\b/gi, (m) => matchInitialCase(m, 'punyaku'));
+        out = out.replace(/\b([a-zA-Z\u00C0-\u024F]{3,})\s+(?:saya|aku)(?:\s+([a-zA-Z\u00C0-\u024F]+))?\b/gi, (full, prevWord, nextWord) => {
+          const pw = prevWord.toLowerCase();
+          const nw = (nextWord || '').toLowerCase();
+          if (nonPossPrev.has(pw) || pw.endsWith('ku') || pw.endsWith('mu') || pw.endsWith('nya')) return full;
+          if (pw.startsWith('me') || pw.startsWith('ber') || pw.startsWith('ter') || (pw.startsWith('di') && pw !== 'diri')) return full;
+          if (nw && (subjectFollowWords.has(nw) || nw.startsWith('me') || nw.startsWith('ber') || nw.startsWith('ter') || nw.startsWith('di'))) return full;
+          return `${prevWord}ku${nextWord ? ' ' + nextWord : ''}`;
+        });
       }
 
-      // Kata "I" selalu diterjemahkan sebagai "aku" (termasuk "saya", "ku" berdiri sendiri, "ku-", atau awalan "ku..." pada kata kerja)
-      out = out.replace(/\bsaya\b/gi, (m) => matchInitialCase(m, 'aku'));
+      // Kata "I" selalu diterjemahkan sebagai "aku" dan "you" sebagai "kamu" (bukan saya/anda/ibu/engkau/kau/daku/dikau)
+      out = out.replace(/\b(saya|daku)\b/gi, (m) => matchInitialCase(m, 'aku'));
+      out = out.replace(/\b(anda|engkau|kau|dikau)\b/gi, (m, _g, offset, fullStr) => {
+        if (m === m.toUpperCase() && m.length > 1) return 'KAMU';
+        const before = fullStr.slice(0, offset).trimEnd();
+        const atSentenceStart = !before || /[.!?…—\-"“‘'«(\n]$/.test(before);
+        return (atSentenceStart && m[0] === m[0].toUpperCase()) ? 'Kamu' : 'kamu';
+      });
       out = out.replace(/\bku\b/gi, (m) => matchInitialCase(m, 'aku'));
       out = out.replace(/\bku-([a-zA-Z\u00C0-\u024F]{2,})\b/gi, (m, verb) => {
         const prefix = m[0] === m[0].toUpperCase() ? 'Aku' : 'aku';
@@ -5372,9 +5625,15 @@ ${scopeEpubCssToViewer(body)}
         const prefix = m[0] === m[0].toUpperCase() ? 'Aku' : 'aku';
         return `${prefix} ${verb.toLowerCase()}`;
       });
-      if (hasYou || hasYour) {
-        out = out.replace(/\b(anda|engkau|kau)\b/gi, (m) => matchInitialCase(m, 'kamu'));
-      }
+      out = out.replace(/\bkau-([a-zA-Z\u00C0-\u024F]{2,})\b/gi, (m, verb) => {
+        const prefix = m[0] === m[0].toUpperCase() ? 'Kamu' : 'kamu';
+        return `${prefix} ${verb.toLowerCase()}`;
+      });
+      out = out.replace(new RegExp(`\\bkau(${kuVerbProclitics})\\b`, 'gi'), (m, verb) => {
+        const prefix = m[0] === m[0].toUpperCase() ? 'Kamu' : 'kamu';
+        return `${prefix} ${verb.toLowerCase()}`;
+      });
+
 
       if (/\btight(ly|er|est)?\b/i.test(orig)) {
         out = out.replace(/\b(keren|kece|asik|asyik|mantap|gokil)(\s+(banget|sekali|abis|nih|deh|sih))?\b/gi, (m) => {
@@ -5394,7 +5653,7 @@ ${scopeEpubCssToViewer(body)}
         out = out.replace(/\brelationships?\b/gi, (m) => m[0] === 'R' ? 'Hubungan' : 'hubungan');
       }
       if (/\bmy\s+woman\b/i.test(orig)) {
-        out = out.replace(/\b(istriku|istri\s+saya|perempuanku|perempuan\s+saya|cewekku|cewek\s+saya|wanita\s+saya)\b/gi, (m) => m[0] === m[0].toUpperCase() ? 'Wanita saya' : 'wanita saya');
+        out = out.replace(/\b(istriku|istri\s+saya|perempuanku|perempuan\s+saya|cewekku|cewek\s+saya|wanita\s+saya)\b/gi, (m) => m[0] === m[0].toUpperCase() ? 'Wanitaku' : 'wanitaku');
       }
       if (/\bwoman\b/i.test(orig)) {
         out = out.replace(/\b(perempuan|cewek)\b/gi, (m) => m[0] === m[0].toUpperCase() ? 'Wanita' : 'wanita');
@@ -5411,11 +5670,54 @@ ${scopeEpubCssToViewer(body)}
       if (/\bmaids?\b/i.test(orig)) {
         out = out.replace(/\b(pembantu\s+rumah\s+tangga|asisten\s+rumah\s+tangga|pembantu|babu|dayang|maids?)\b/gi, (m) => m[0] === m[0].toUpperCase() ? 'Pelayan' : 'pelayan');
       }
+      if (/\bimpress(?:ed|es|ing)?\b/i.test(orig) || /(?:di-?|meng-?|ter-?)?impress(?:ed|es|ing)?\b/i.test(out)) {
+        out = out.replace(/\bdi\s?buat\s+terkesan\b/gi, (m) => m[0] === m[0].toUpperCase() ? '__DBT_CAP__' : '__DBT_LOW__');
+        out = out.replace(/\b(?:untuk\s+)?(?:to\s+)?(?:di-?\s*|meng-?|ter-?)?impress(?:ed|es|ing)?\b/gi, (m) => m[0] === m[0].toUpperCase() ? '__DBT_CAP__' : '__DBT_LOW__');
+        out = out.replace(/\bmengesankan(nya|mu|ku)\b/gi, (_, suf) => `membuat${suf.toLowerCase()} terkesan`);
+        out = out.replace(/\buntuk\s+(?:mengesankan|terkesan)\b/gi, (m) => m[0] === m[0].toUpperCase() ? '__DBT_CAP__' : '__DBT_LOW__');
+        out = out.replace(/(?<!membuat(?:nya|mu|ku)?\s)(?<!membuat\s(?:mereka|dia|kamu|aku|orang|seseorang)\s)\b(mengesankan|terkesan)\b/gi, (m) => m[0] === m[0].toUpperCase() ? '__DBT_CAP__' : '__DBT_LOW__');
+        out = out.replace(/__DBT_CAP__/g, 'Di buat terkesan').replace(/__DBT_LOW__/g, 'di buat terkesan');
+      }
+      if (/\bold\s+lad(?:y|ies)\b/i.test(orig)) {
+        out = out.replace(/\b(istrimu|istri\s+anda|istri\s+kamu)\b/gi, (m) => matchInitialCase(m, 'wanita tuamu'));
+        out = out.replace(/\b(istriku|istri\s+saya|istri\s+aku)\b/gi, (m) => matchInitialCase(m, 'wanita tuaku'));
+        out = out.replace(/\b(istri|nyonya\s+tua|nenek\s+tua|perempuan\s+tua|wanita\s+yang\s+lebih\s+tua)\b/gi, (m) => matchInitialCase(m, 'wanita tua'));
+      }
       return out;
     }
 
     function polishNovelTranslation(text, targetLang, preserveEdgeSpaces = false) {
       return text;
+    }
+
+    function trimExcessPunctuationSafe(text, charRx, maxAllowed, replaceWith = '', keepFromEnd = false) {
+      const matches = text.match(charRx);
+      if (!matches || matches.length <= maxAllowed) return text;
+      const total = matches.length;
+      let idx = 0;
+      return text.replace(charRx, (m) => {
+        idx += 1;
+        const keep = keepFromEnd ? (idx > total - maxAllowed) : (idx <= maxAllowed);
+        return keep ? m : replaceWith;
+      }).replace(/\s{2,}/g, ' ').replace(/\s+([,.!?;:])/g, '$1');
+    }
+
+    function countSinglePeriods(str) {
+      if (!str) return 0;
+      return (str.replace(/\.\.\./g, '').match(/\./g) || []).length;
+    }
+
+    function trimExcessSinglePeriods(text, maxAllowed) {
+      const curCount = countSinglePeriods(text);
+      if (curCount <= maxAllowed) return text;
+      const masked = text.replace(/\.\.\./g, '__ELLIPSIS_3DOT__');
+      const trimmed = trimExcessPunctuationSafe(masked, /\./g, maxAllowed, '', true);
+      return trimmed.replace(/__ELLIPSIS_3DOT__/g, '...');
+    }
+
+    function countEllipses(str) {
+      if (!str) return 0;
+      return (str.match(/\.{3}|…/g) || []).length;
     }
 
     function preserveOriginalBlockPunctuation(translatedText, originalText, preserveEdgeSpaces = false) {
@@ -5426,17 +5728,119 @@ ${scopeEpubCssToViewer(body)}
       const orig = originalText.trim();
       if (!out || !orig) return translatedText;
 
-      // 1. Jika teks asli tidak mengandung tanda petik ganda sama sekali, hapus tanda petik ganda yang ditambahkan oleh penerjemah
-      if (!/["“”«»]/.test(orig) && /["“”«»]/.test(out)) {
+      // 1. Jangan tambahkan atau ubah tanda petik ganda/tunggal melebihi teks asli
+      const origDblQuotes = orig.match(/["“”«»]/g) || [];
+      if (origDblQuotes.length === 0) {
         out = out.replace(/["“”«»]/g, '');
+      } else {
+        // Samakan gaya petik lurus vs lengkung jika teks asli konsisten
+        const origHasCurly = /[“”]/.test(orig);
+        const origHasStraight = /"/.test(orig);
+        if (origHasStraight && !origHasCurly) {
+          out = out.replace(/[“”]/g, '"');
+        }
+        out = trimExcessPunctuationSafe(out, /["“”«»]/g, origDblQuotes.length, '');
       }
 
-      // 2. Jika teks asli tidak diakhiri titik (mis. judul bab/frasa), hapus titik yang ditambahkan penerjemah
-      if (!/[.!?…:;—\-"”’')\]]$/.test(orig) && /\.$/.test(out)) {
-        out = out.slice(0, -1);
+      const origStandaloneSingle = orig.match(/(^|[\s(\[])['‘’]|['‘’](?=$|[\s.,!?;:)\]])/g) || [];
+      if (origStandaloneSingle.length === 0 && /['‘’]/.test(out)) {
+        out = out.replace(/(^|[\s(\[])['‘’]|['‘’](?=$|[\s.,!?;:)\]])/g, '$1');
       }
 
-      // 3. Pertahankan karakter tanda petik pembuka & penutup persis seperti teks asli jika penerjemah mengubah jenis petiknya
+      // 2. Jangan tambahkan tanda kurung () atau [] jika tidak ada / melebihi teks asli
+      out = trimExcessPunctuationSafe(out, /\(/g, (orig.match(/\(/g) || []).length, '');
+      out = trimExcessPunctuationSafe(out, /\)/g, (orig.match(/\)/g) || []).length, '');
+      out = trimExcessPunctuationSafe(out, /\[/g, (orig.match(/\[/g) || []).length, '');
+      out = trimExcessPunctuationSafe(out, /\]/g, (orig.match(/\]/g) || []).length, '');
+
+      // 3. Pertahankan gaya & jumlah elipsis (... atau …) persis seperti teks asli
+      const origThreeDots = (orig.match(/\.{3}/g) || []).length;
+      const origUniEllipsis = (orig.match(/…/g) || []).length;
+      const origEllipsisTotal = origThreeDots + origUniEllipsis;
+      if (origThreeDots > 0 && origUniEllipsis === 0) {
+        out = out.replace(/…/g, '...');
+      } else if (origUniEllipsis > 0 && origThreeDots === 0) {
+        out = out.replace(/\.{3}/g, '…');
+      }
+      if (origEllipsisTotal === 0 && countEllipses(out) > 0) {
+        const repEllipsis = countSinglePeriods(out) < countSinglePeriods(orig) ? '.' : '';
+        out = out.replace(/\.{3}|…/g, repEllipsis);
+      } else if (origEllipsisTotal > 0) {
+        out = trimExcessPunctuationSafe(out, /\.{3}|…/g, origEllipsisTotal, '', true);
+      }
+
+      // 4. Pertahankan gaya & jumlah tanda pisah (— / –) persis seperti teks asli
+      const origEmDash = (orig.match(/—/g) || []).length;
+      const origEnDash = (orig.match(/–/g) || []).length;
+      if (origEmDash > 0 && origEnDash === 0) {
+        out = out.replace(/–/g, '—');
+      } else if (origEnDash > 0 && origEmDash === 0) {
+        out = out.replace(/—/g, '–');
+      }
+      out = trimExcessPunctuationSafe(out, /[—–]/g, origEmDash + origEnDash, ' ');
+
+      // 5. Jika penerjemah mengubah titik menjadi ! atau ?, kembalikan ke titik bila masih kekurangan titik
+      const origExcl = (orig.match(/!/g) || []).length;
+      const origQuest = (orig.match(/\?/g) || []).length;
+      const origPeriods = countSinglePeriods(orig);
+      if ((out.match(/!/g) || []).length > origExcl) {
+        const repExcl = countSinglePeriods(out) < origPeriods ? '.' : '';
+        out = trimExcessPunctuationSafe(out, /!/g, origExcl, repExcl);
+      }
+      if ((out.match(/\?/g) || []).length > origQuest) {
+        const repQuest = countSinglePeriods(out) < origPeriods ? '.' : '';
+        out = trimExcessPunctuationSafe(out, /\?/g, origQuest, repQuest);
+      }
+
+      // 6. Jangan tambahkan tanda baca internal (, ; : .) melebihi teks asli
+      out = trimExcessPunctuationSafe(out, /,/g, (orig.match(/,/g) || []).length, '');
+      out = trimExcessPunctuationSafe(out, /;/g, (orig.match(/;/g) || []).length, '');
+      out = trimExcessPunctuationSafe(out, /:/g, (orig.match(/:/g) || []).length, '');
+      out = trimExcessSinglePeriods(out, origPeriods);
+
+      // 7. Pertahankan tanda baca akhir & posisi tanda petik akhir persis seperti teks asli
+      const origEndQuotePunc = orig.match(/(\.{3}|…|[.!?…:;,—–])(["”’'»)])$/);
+      const origEndAfterQuote = orig.match(/(["”’'»)])(\.{3}|…|[.!?…:;,—–])$/);
+      const origEndEllipsis = orig.match(/(\.{3}|…)$/);
+      const origEndPunc = orig.match(/([.!?…:;,—–])$/);
+
+      if (!/[.!?…:;—–\-"”’')\],]$/.test(orig)) {
+        out = out.replace(/[.!?…:;—–\-,]+$/, '').trim();
+      } else if (origEndQuotePunc) {
+        const [, punc, q] = origEndQuotePunc;
+        // Jika penerjemah memindahkan tanda baca ke luar petik ("Halo".), kembalikan ke dalam petik
+        if (/(["”’'»)])(\.{3}|…|[.!?…:;,—–])$/.test(out)) {
+          out = out.replace(/(["”’'»)])(\.{3}|…|[.!?…:;,—–])$/, `${punc}${q}`);
+        } else if (/(\.{3}|…|[.!?…:;,—–])(["”’'»)])$/.test(out)) {
+          out = out.replace(/(\.{3}|…|[.!?…:;,—–])(["”’'»)])$/, `${punc}${q}`);
+        } else if (/(["”’'»)])$/.test(out)) {
+          out = out.replace(/(["”’'»)])$/, `${punc}${q}`);
+        }
+      } else if (origEndAfterQuote) {
+        const [, q, punc] = origEndAfterQuote;
+        if (/(\.{3}|…|[.!?…:;,—–])(["”’'»)])$/.test(out)) {
+          out = out.replace(/(\.{3}|…|[.!?…:;,—–])(["”’'»)])$/, `${q}${punc}`);
+        } else if (/(["”’'»)])(\.{3}|…|[.!?…:;,—–])$/.test(out)) {
+          out = out.replace(/(["”’'»)])(\.{3}|…|[.!?…:;,—–])$/, `${q}${punc}`);
+        } else if (/(["”’'»)])$/.test(out)) {
+          out = out.replace(/(["”’'»)])$/, `${q}${punc}`);
+        }
+      } else if (origEndEllipsis) {
+        const origEl = origEndEllipsis[1];
+        if (/(\.{3}|…|[.!?…:;,—–])$/.test(out)) {
+          out = out.replace(/(\.{3}|…|[.!?…:;,—–])$/, origEl);
+        } else if (!/["”’'»)]$/.test(out)) {
+          out = out + origEl;
+        }
+      } else if (origEndPunc) {
+        if (/(\.{3}|…|[.!?…:;,—–])$/.test(out)) {
+          out = out.replace(/(\.{3}|…|[.!?…:;,—–])$/, origEndPunc[1]);
+        } else if (!/["”’'»)]$/.test(out)) {
+          out = out + origEndPunc[1];
+        }
+      }
+
+      // 8. Pertahankan karakter tanda petik pembuka & penutup persis seperti teks asli
       const origStartQuote = orig.match(/^(["“‘'«])/);
       if (origStartQuote && /^(["“‘'«])/.test(out)) {
         out = origStartQuote[1] + out.slice(1);
@@ -5446,7 +5850,7 @@ ${scopeEpubCssToViewer(body)}
         out = out.slice(0, -1) + origEndQuote[1];
       }
 
-      return preserveEdgeSpaces ? (leadWs + out + trailWs) : out;
+      return preserveEdgeSpaces ? (leadWs + out.trim() + trailWs) : out.trim();
     }
 
     function collectTranslatableBlocks() {
@@ -5577,14 +5981,25 @@ ${scopeEpubCssToViewer(body)}
 
     function resolveBookSourceLang(text, targetLang, explicitSrc = null) {
       if (explicitSrc && explicitSrc !== 'auto' && explicitSrc !== targetLang) return explicitSrc;
-      const rawLang = (viewer && viewer.getAttribute('lang')) ? viewer.getAttribute('lang').split(/[-_]/)[0].toLowerCase() : '';
-      if (rawLang && rawLang !== 'und' && rawLang !== 'auto' && rawLang !== targetLang && /^[a-z]{2,3}$/.test(rawLang)) {
-        return rawLang;
-      }
-      if (text && !/[\uAC00-\uD7AF\u4E00-\u9FFF\u3040-\u30FF\u0600-\u06FF\u0400-\u04FF]/.test(text) && targetLang !== 'en') {
-        return 'en';
+      if (TranslationState.sourceLang && TranslationState.sourceLang !== 'auto') {
+        return TranslationState.sourceLang;
       }
       return 'auto';
+    }
+
+    async function detectBookLanguageFromSample(sampleText, targetLang) {
+      if (!sampleText || sampleText.trim().length < 8) return null;
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang || 'id')}&dt=t&q=${encodeURIComponent(sampleText.slice(0, 350))}`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && typeof data[2] === 'string' && data[2].trim()) {
+            return data[2].trim();
+          }
+        }
+      } catch (e) {}
+      return null;
     }
 
     async function fetchGoogleTranslateText(text, targetLang, signal, explicitSrc = null) {
@@ -5678,7 +6093,9 @@ ${scopeEpubCssToViewer(body)}
       // 4. MyMemory Translation API (CORS-enabled fallback)
       try {
         const bookLang = (viewer && viewer.getAttribute('lang')) ? viewer.getAttribute('lang').split(/[-_]/)[0].toLowerCase() : 'en';
-        const srcLang = bookLang && bookLang !== targetLang ? bookLang : (targetLang === 'en' ? 'id' : 'en');
+        const mmSrcLang = (srcLang && srcLang !== 'auto')
+          ? srcLang
+          : (TranslationState.detectedSourceLang || (bookLang && bookLang !== targetLang ? bookLang : (targetLang === 'en' ? 'id' : 'en')));
         const mmTarget = targetLang === 'zh-CN' ? 'zh-CN' : targetLang;
         const chunks = splitTextForMyMemory(text, 450);
         const translatedChunks = [];
@@ -5687,7 +6104,7 @@ ${scopeEpubCssToViewer(body)}
             translatedChunks.push(chunk);
             continue;
           }
-          const url4 = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(srcLang + '|' + mmTarget)}`;
+          const url4 = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${encodeURIComponent(mmSrcLang + '|' + mmTarget)}`;
           const res4 = await fetch(url4, { signal });
           if (!res4.ok) throw new Error(`HTTP ${res4.status}`);
           const data4 = await res4.json();
@@ -5800,11 +6217,10 @@ ${scopeEpubCssToViewer(body)}
         if (txtNode.parentElement && txtNode.parentElement.closest('[data-glossary-wrap="true"], .notranslate, [data-epub-header="true"], h1, h2, h3, h4, h5, h6, header')) return;
         const raw = txtNode.nodeValue;
         if (!raw || raw.trim().length < 1) return;
-        const parentBlock = txtNode.parentElement ? txtNode.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li, blockquote, div') : null;
-        const parentSec = txtNode.parentElement ? txtNode.parentElement.closest('section') : null;
+        const parentBlock = txtNode.parentElement ? txtNode.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th, figcaption, dt, dd, div') : null;
         const origContext = (parentBlock && parentBlock._origBlockText)
           ? parentBlock._origBlockText
-          : (parentSec && (parentSec._origSectionText || parentSec._origSectionHtml) ? (parentSec._origSectionText || parentSec._origSectionHtml) : '');
+          : '';
 
         // Jika Google Translate Widget salah mendeteksi kata pendek lalu menghasilkan huruf Korea/Mandarin/Jepang, perbaiki otomatis dengan sl=en
         if (hasStrayAsianScript(raw, origContext, targetLang) && parentBlock && !parentBlock._retryingStrayAsian) {
@@ -5826,31 +6242,89 @@ ${scopeEpubCssToViewer(body)}
         if (raw.trim().length < 2) return;
         let updated = raw;
         if (targetLang === 'id') {
-          updated = applyLiteralIndonesianRules(updated, origContext);
+          updated = applyLiteralIndonesianRules(updated, origContext, parentBlock ? parentBlock.textContent : '');
           updated = sanitizeLiteralIndonesian(updated);
           if (TranslationState.fictionPronouns) {
-            updated = applyFictionPronounsOnly(updated);
+            updated = applyFictionPronounsOnly(updated, origContext);
           }
         }
-        const parentBlockForPunc = txtNode.parentElement ? txtNode.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li, blockquote, div') : null;
+        const parentBlockForPunc = txtNode.parentElement ? txtNode.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th, figcaption, dt, dd, div') : null;
         if (parentBlockForPunc && parentBlockForPunc._origBlockText) {
           const origBlk = parentBlockForPunc._origBlockText.trim();
-          if (origBlk && !/["“”«»]/.test(origBlk) && /["“”«»]/.test(updated)) {
-            updated = updated.replace(/["“”«»]/g, '');
-          }
-          if (origBlk && !/[.!?…:;—\-"”’')\]]$/.test(origBlk) && /\.\s*$/.test(updated)) {
-            const w = document.createTreeWalker(parentBlockForPunc, NodeFilter.SHOW_TEXT, null);
+          if (origBlk) {
+            const wCheck = document.createTreeWalker(parentBlockForPunc, NodeFilter.SHOW_TEXT, null);
+            let meaningfulCount = 0;
             let lastTn = null, curTn;
-            while ((curTn = w.nextNode())) {
-              if (curTn.nodeValue && curTn.nodeValue.trim().length > 0) lastTn = curTn;
+            while ((curTn = wCheck.nextNode())) {
+              if (curTn.nodeValue && curTn.nodeValue.trim().length > 0) {
+                meaningfulCount += 1;
+                lastTn = curTn;
+              }
             }
-            if (lastTn === txtNode) {
-              updated = updated.replace(/\.(\s*)$/, '$1');
+            if (meaningfulCount === 1) {
+              updated = preserveOriginalBlockPunctuation(updated, origBlk, true);
+            } else {
+              if (!/["“”«»]/.test(origBlk) && /["“”«»]/.test(updated)) {
+                updated = updated.replace(/["“”«»]/g, '');
+              }
+              if (!/['‘’]/.test(origBlk) && /['‘’]/.test(updated)) {
+                updated = updated.replace(/(^|[\s(\[])['‘’]|['‘’](?=$|[\s.,!?;:)\]])/g, '$1');
+              }
+              const blkTextNow = parentBlockForPunc.textContent || '';
+              const capMultiPunc = (rx, rep = '') => {
+                const blkCount = (blkTextNow.match(rx) || []).length;
+                const origCount = (origBlk.match(rx) || []).length;
+                if (blkCount > origCount) {
+                  const excess = blkCount - origCount;
+                  const nodeCount = (updated.match(rx) || []).length;
+                  if (nodeCount > 0) {
+                    updated = trimExcessPunctuationSafe(updated, rx, Math.max(0, nodeCount - excess), rep);
+                  }
+                }
+              };
+              capMultiPunc(/["“”«»]/g, '');
+              capMultiPunc(/\(/g, '');
+              capMultiPunc(/\)/g, '');
+              capMultiPunc(/\[/g, '');
+              capMultiPunc(/\]/g, '');
+              capMultiPunc(/\.{3}|…/g, '');
+              capMultiPunc(/,/g, '');
+              capMultiPunc(/;/g, '');
+              capMultiPunc(/:/g, '');
+              capMultiPunc(/!/g, '');
+              capMultiPunc(/\?/g, '');
+              capMultiPunc(/[—–]/g, ' ');
+              const blkPeriodCount = countSinglePeriods(blkTextNow);
+              const origPeriodCount = countSinglePeriods(origBlk);
+              if (blkPeriodCount > origPeriodCount) {
+                const nodePeriods = countSinglePeriods(updated);
+                if (nodePeriods > 0) {
+                  updated = trimExcessSinglePeriods(updated, Math.max(0, nodePeriods - (blkPeriodCount - origPeriodCount)));
+                }
+              }
+              if (lastTn === txtNode) {
+                if (!/[.!?…:;—\-"”’')\],]$/.test(origBlk)) {
+                  updated = updated.replace(/[.!?…:;—\-,]+(\s*)$/, '$1');
+                } else if (/(\.{3}|…)$/.test(origBlk)) {
+                  const origEllipsis = origBlk.match(/(\.{3}|…)$/)[1];
+                  updated = updated.replace(/(\.{3}|…|[.!?…:;,])(\s*)$/, `${origEllipsis}$2`);
+                } else {
+                  const origEndPunc = origBlk.match(/([.!?…:;,])$/);
+                  if (origEndPunc && /([.!?…:;,])(\s*)$/.test(updated)) {
+                    updated = updated.replace(/([.!?…:;,])(\s*)$/, `${origEndPunc[1]}$2`);
+                  } else {
+                    const origQuotePunc = origBlk.match(/([.!?…:;,])(["”’'»])$/);
+                    if (origQuotePunc && /([.!?…:;,])(["”’'»])(\s*)$/.test(updated)) {
+                      updated = updated.replace(/([.!?…:;,])(["”’'»])(\s*)$/, `${origQuotePunc[1]}$2$3`);
+                    }
+                  }
+                }
+              }
             }
           }
         }
+        txtNode._polishedByReader = updated;
         if (updated !== raw) {
-          txtNode._polishedByReader = updated;
           txtNode.nodeValue = updated;
         }
       }
@@ -6101,9 +6575,165 @@ ${scopeEpubCssToViewer(body)}
         }
       }
 
+      function sweepVisiblePolishes() {
+        if (!TranslationState.isTranslated || !viewer || !viewerContainer) return;
+        const cRect = viewerContainer.getBoundingClientRect();
+        const secs = viewer.querySelectorAll('section');
+        for (let i = 0; i < secs.length; i++) {
+          const r = secs[i].getBoundingClientRect();
+          if (r.bottom < cRect.top - 600 || r.top > cRect.bottom + 800) continue;
+          const walker = document.createTreeWalker(secs[i], NodeFilter.SHOW_TEXT, null);
+          let tn;
+          while ((tn = walker.nextNode())) {
+            if (!tn.nodeValue || tn.nodeValue.trim().length < 2) continue;
+            if (tn.parentElement && tn.parentElement.closest('[data-glossary-wrap="true"], .notranslate, [data-epub-header="true"], h1, h2, h3, h4, h5, h6, header')) continue;
+            if (tn._polishedByReader !== tn.nodeValue) {
+              pendingNodes.add(tn);
+            }
+          }
+        }
+        if (pendingNodes.size > 0 && !googleWidgetPolishRaf) {
+          googleWidgetPolishRaf = requestAnimationFrame(flushPendingNodes);
+        }
+      }
+
+      let isRefiningHybrid = false;
+      async function refineVisibleBlocksWithGoogleTranslate(runIdSnapshot) {
+        if (isRefiningHybrid || !TranslationState.isTranslated || !viewer || !viewerContainer) return;
+        if (runIdSnapshot !== undefined && TranslationState.runId !== runIdSnapshot) return;
+        isRefiningHybrid = true;
+        try {
+          const cRect = viewerContainer.getBoundingClientRect();
+          const secs = Array.from(viewer.querySelectorAll('section'));
+          const glossaryRaw = TranslationState.glossaryText || '';
+          const glossaryTerms = parseGlossaryTerms(glossaryRaw);
+          const srcLangKey = TranslationState.sourceLang || 'auto';
+          const bookId = (AppState.currentBookData && AppState.currentBookData.id) ? AppState.currentBookData.id : 'book';
+          const langCacheKey = `${bookId}::${srcLangKey}::${targetLang}::${glossaryRaw.trim()}`;
+          if (!TranslationState.cache.has(langCacheKey)) {
+            TranslationState.cache.set(langCacheKey, new Map());
+          }
+          const bookLangCache = TranslationState.cache.get(langCacheKey);
+
+          const toRefine = [];
+          for (let s = 0; s < secs.length; s++) {
+            const sr = secs[s].getBoundingClientRect();
+            if (sr.bottom < cRect.top - 500 || sr.top > cRect.bottom + 1400) continue;
+            const blks = secs[s].querySelectorAll('p, li, blockquote, div');
+            for (let b = 0; b < blks.length; b++) {
+              const blk = blks[b];
+              const br = blk.getBoundingClientRect();
+              if (br.bottom < cRect.top - 300 || br.top > cRect.bottom + 1100) continue;
+              if (blk.classList.contains('chapter-divider-dots')) continue;
+              if (blk.matches('[data-epub-header="true"], h1, h2, h3, h4, h5, h6, header') || blk.closest('[data-epub-header="true"], header')) continue;
+              if (blk._hybridRefined || blk.dataset.hybridRefined === 'true') continue;
+              if (blk.tagName === 'DIV' && blk.querySelector('p, h1, h2, h3, h4, h5, h6, li, blockquote, div, section')) continue;
+              if (blk.querySelector('a, img, svg, image')) continue;
+              // Pertahankan elemen yang memiliki banyak tag penekanan campuran (italic/bold sebagian) agar gaya asli tetap utuh
+              if (blk.querySelectorAll('i, em, b, strong').length > 0) {
+                const cloned = blk.cloneNode(true);
+                cloned.querySelectorAll('font').forEach(fn => fn.replaceWith(document.createTextNode(fn.textContent || '')));
+                if (cloned.childNodes.length > 1) continue;
+              }
+              const srcNorm = (blk._origBlockText || blk._origText || '').replace(/\s+/g, ' ').trim();
+              if (!srcNorm || srcNorm.length < 12 || !/[\p{L}]{2,}/u.test(srcNorm)) continue;
+              if (glossaryTerms.some(gt => gt.toLowerCase() === srcNorm.toLowerCase())) continue;
+
+              // Biarkan hasil Chrome Web Translate jika sudah diterjemahkan dengan baik; hanya bantu dengan Google Translate biasa jika terlewat, ada huruf asing salah deteksi, atau masih ada frasa Inggris yang belum diterjemahkan
+              const curNorm = (blk.textContent || '').replace(/\s+/g, ' ').trim();
+              const hasWidgetFont = Boolean(blk.querySelector('font'));
+              const isUntranslated = !hasWidgetFont && curNorm === srcNorm;
+              const hasBrokenAsian = hasStrayAsianScript(curNorm, srcNorm, targetLang);
+              const curWithoutGlossary = glossaryTerms.reduce((acc, gt) => acc.replace(new RegExp(gt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), ''), curNorm);
+              const hasUntranslatedEnglishRun = targetLang === 'id' && /\b(?:the|and|that|with|have|this|from|they|would|there|their|what|about|which|when|were|your|could|should|into|just|know|take|than|them|some|been|more|will|only|over|such|after|most|also|back|even|very|much|well|where|through|before|because)\s+[a-z]{2,}\s+(?:the|and|that|with|have|this|from|they|would|there|their|what|about|which|when|were|your|could|should|into|just|know|take|than|them|some|been|more|will|only|over|such|after|most|also|back|even|very|much|well|where|through|before|because|to|in|of|on|for|is|was|are|be)\b/i.test(curWithoutGlossary);
+              if (!isUntranslated && !hasBrokenAsian && !hasUntranslatedEnglishRun) {
+                blk._hybridRefined = true;
+                continue;
+              }
+
+              if (bookLangCache.has(srcNorm)) {
+                blk._hybridRefined = true;
+                blk.dataset.hybridRefined = 'true';
+                blk.classList.add('notranslate');
+                blk.setAttribute('translate', 'no');
+                applyTranslatedTextToBlock(blk, bookLangCache.get(srcNorm), targetLang);
+                continue;
+              }
+              toRefine.push({ el: blk, srcText: srcNorm });
+              if (toRefine.length >= 16) break;
+            }
+            if (toRefine.length >= 16) break;
+          }
+
+          if (toRefine.length === 0) return;
+
+          const batches = [];
+          let curBatch = [];
+          let curLen = 0;
+          for (const item of toRefine) {
+            if (curBatch.length > 0 && (curLen + item.srcText.length > 1600 || curBatch.length >= 5)) {
+              batches.push(curBatch);
+              curBatch = [];
+              curLen = 0;
+            }
+            curBatch.push(item);
+            curLen += item.srcText.length + 2;
+          }
+          if (curBatch.length > 0) batches.push(curBatch);
+
+          for (const batch of batches) {
+            if (!TranslationState.isTranslated) return;
+            if (runIdSnapshot !== undefined && TranslationState.runId !== runIdSnapshot) return;
+            const prepared = batch.map(item => protectGlossaryTerms(item.srcText, glossaryTerms));
+            const joined = prepared.map(p => p.protectedText).join('\n\n');
+            try {
+              const translatedJoined = await fetchGoogleTranslateText(joined, targetLang, null, resolveBookSourceLang(joined, targetLang));
+              if (!TranslationState.isTranslated) return;
+              if (runIdSnapshot !== undefined && TranslationState.runId !== runIdSnapshot) return;
+              const parts = translatedJoined.split(/\n{2,}/);
+              if (parts.length === batch.length) {
+                batch.forEach((item, idx) => {
+                  const tr = restoreGlossaryTerms(parts[idx].trim(), prepared[idx].tokens);
+                  if (!tr) return;
+                  bookLangCache.set(item.srcText, tr);
+                  item.el._hybridRefined = true;
+                  item.el.dataset.hybridRefined = 'true';
+                  item.el.classList.add('notranslate');
+                  item.el.setAttribute('translate', 'no');
+                  applyTranslatedTextToBlock(item.el, tr, targetLang);
+                });
+              } else {
+                for (let idx = 0; idx < batch.length; idx++) {
+                  if (!TranslationState.isTranslated || (runIdSnapshot !== undefined && TranslationState.runId !== runIdSnapshot)) return;
+                  const item = batch[idx];
+                  const prep = prepared[idx];
+                  const trSingleRaw = await fetchGoogleTranslateText(prep.protectedText, targetLang, null, resolveBookSourceLang(prep.protectedText, targetLang));
+                  if (!TranslationState.isTranslated || (runIdSnapshot !== undefined && TranslationState.runId !== runIdSnapshot)) return;
+                  const trSingle = restoreGlossaryTerms(trSingleRaw.trim(), prep.tokens);
+                  if (trSingle) {
+                    bookLangCache.set(item.srcText, trSingle);
+                    item.el._hybridRefined = true;
+                    item.el.dataset.hybridRefined = 'true';
+                    item.el.classList.add('notranslate');
+                    item.el.setAttribute('translate', 'no');
+                    applyTranslatedTextToBlock(item.el, trSingle, targetLang);
+                  }
+                }
+              }
+            } catch (e) {}
+          }
+        } finally {
+          isRefiningHybrid = false;
+        }
+      }
+
       const activeRunIdForSweep = TranslationState.runId;
-      setTimeout(() => sweepAndTranslateMissedBlocks(activeRunIdForSweep), 1500);
-      setTimeout(() => sweepAndTranslateMissedBlocks(activeRunIdForSweep), 3200);
+      setTimeout(() => { if (TranslationState.runId === activeRunIdForSweep) sweepVisiblePolishes(); }, 700);
+      setTimeout(() => { if (TranslationState.runId === activeRunIdForSweep) { sweepVisiblePolishes(); refineVisibleBlocksWithGoogleTranslate(activeRunIdForSweep); } }, 1100);
+      setTimeout(() => { if (TranslationState.runId === activeRunIdForSweep) { sweepVisiblePolishes(); sweepAndTranslateMissedBlocks(activeRunIdForSweep); } }, 1500);
+      setTimeout(() => { if (TranslationState.runId === activeRunIdForSweep) { sweepVisiblePolishes(); refineVisibleBlocksWithGoogleTranslate(activeRunIdForSweep); sweepAndTranslateMissedBlocks(activeRunIdForSweep); } }, 2800);
+      viewer._sweepVisiblePolishes = sweepVisiblePolishes;
+      viewer._refineHybridTranslate = () => refineVisibleBlocksWithGoogleTranslate(TranslationState.runId);
 
       // Sapuan ringan pada bab terlihat saat scroll agar terjemahan lazy-load Google Widget juga terproses + tangkap paragraf yang terlewat
       if (viewerContainer && !viewerContainer._hasTranslateScrollSweep) {
@@ -6120,23 +6750,11 @@ ${scopeEpubCssToViewer(body)}
           clearTimeout(scrollSweepTimer);
           scrollSweepTimer = setTimeout(() => {
             if (!TranslationState.isTranslated || !viewer) return;
-            if (TranslationState.targetLang === 'id') {
-              const cRect = viewerContainer.getBoundingClientRect();
-              const secs = viewer.querySelectorAll('section');
-              for (let i = 0; i < secs.length; i++) {
-                const r = secs[i].getBoundingClientRect();
-                if (r.bottom < cRect.top - 400 || r.top > cRect.bottom + 400) continue;
-                const walker = document.createTreeWalker(secs[i], NodeFilter.SHOW_TEXT, null);
-                let tn;
-                while ((tn = walker.nextNode())) {
-                  if (tn._polishedByReader !== tn.nodeValue && /\b(saya|anda|engkau|kau|ku|ibu|ku(?:me|ber|ter)[a-z]{3,}|ku(?:lihat|pikir|rasa|tahu|dengar|ambil|bisa|mau|ingin|coba|buka|tutup|jawab|tanya|lakukan|kira|anggap|ingat|lupa|beri|cari|temukan|peluk|cium|sentuh|pegang|tarik|dorong|harap|suka|benci|bawa|katakan|bilang)|nggak|gak|gue|lo|lu|kayak|banget|bikin|cowok|cewek|gimana|udah|kalo|aja|keren|kece|gokil|mantap)\b/i.test(tn.nodeValue || '')) {
-                    pendingNodes.add(tn);
-                  }
-                }
-              }
-              if (pendingNodes.size > 0 && !googleWidgetPolishRaf) {
-                googleWidgetPolishRaf = requestAnimationFrame(flushPendingNodes);
-              }
+            if (typeof viewer._sweepVisiblePolishes === 'function') {
+              viewer._sweepVisiblePolishes();
+            }
+            if (typeof viewer._refineHybridTranslate === 'function') {
+              viewer._refineHybridTranslate();
             }
             if (typeof viewer._sweepMissedTranslate === 'function') {
               viewer._sweepMissedTranslate();
@@ -6231,7 +6849,7 @@ ${scopeEpubCssToViewer(body)}
         processed = applyLiteralIndonesianRules(processed, el._origText || '');
         processed = sanitizeLiteralIndonesian(processed);
         if (TranslationState.fictionPronouns) {
-          processed = applyFictionPronounsOnly(processed);
+          processed = applyFictionPronounsOnly(processed, el._origText || '');
         }
       }
       const glossaryTerms = parseGlossaryTerms(TranslationState.glossaryText || '');
@@ -6294,7 +6912,7 @@ ${scopeEpubCssToViewer(body)}
       if (originalViewerHtmlSnapshot) {
         const sections = viewer.querySelectorAll('section');
         sections.forEach((sec) => {
-          if (sec._origSectionHtml !== undefined && sec.querySelector('font, [data-glossary-wrap="true"]')) {
+          if (sec._origSectionHtml !== undefined && sec.querySelector('font, [data-glossary-wrap="true"], [data-translated="true"], [data-hybrid-refined="true"]')) {
             sec.innerHTML = sec._origSectionHtml;
             sec._blocksCaptured = false;
           }
@@ -6310,6 +6928,8 @@ ${scopeEpubCssToViewer(body)}
       viewer.querySelectorAll('*').forEach((node) => {
         if (node._missedRetryDone) delete node._missedRetryDone;
         if (node._retryingStrayAsian) delete node._retryingStrayAsian;
+        if (node._hybridRefined) delete node._hybridRefined;
+        if (node.dataset && node.dataset.hybridRefined) delete node.dataset.hybridRefined;
       });
       const translatedEls = viewer.querySelectorAll('[data-translated="true"]');
       translatedEls.forEach((el) => {
@@ -6346,375 +6966,22 @@ ${scopeEpubCssToViewer(body)}
       updateTranslationProgressUI();
     }
 
-    async function callGeminiRefineAPI(promptText, apiKey, preferredModel = 'auto', signal = undefined) {
-      const models = preferredModel && preferredModel !== 'auto'
-        ? [preferredModel]
-        : ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
-      let lastErr = null;
-
-      for (const m of models) {
-        try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': apiKey
-            },
-            signal,
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: promptText }] }],
-              generationConfig: { temperature: 0.35 }
-            })
-          });
-          if (!res.ok) {
-            let errMsg = `HTTP ${res.status}`;
-            try {
-              const errJson = await res.json();
-              if (errJson?.error?.message) errMsg = errJson.error.message;
-            } catch (e) {}
-            lastErr = new Error(errMsg);
-            if (res.status === 400 || res.status === 401 || res.status === 403) {
-              throw lastErr;
-            }
-            continue;
-          }
-          const data = await res.json();
-          const out = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-          if (out.trim()) return out;
-          lastErr = new Error('Respons Gemini kosong');
-        } catch (err) {
-          if (err && err.name === 'AbortError') throw err;
-          lastErr = err;
-          if (err && /API key|API_KEY|permission|invalid/i.test(err.message || '')) throw err;
-        }
-      }
-      throw lastErr || new Error('Gagal terhubung ke Google AI Studio');
-    }
-
-    async function refineVisibleBlocksWithGeminiAI(runId) {
-      if (!TranslationState.geminiRefine || !TranslationState.isTranslated || !viewer) return false;
-      const apiKey = (TranslationState.geminiApiKey || '').trim();
-      if (!apiKey) {
-        showToast('API Key Google AI Studio belum diisi — memakai pemoles novel lokal.');
-        return false;
-      }
-      const targetLang = TranslationState.targetLang || 'id';
-      const preferredModel = TranslationState.geminiModel || 'auto';
-      const glossaryTerms = parseGlossaryTerms(TranslationState.glossaryText || '');
-
-      for (let w = 0; w < 12; w++) {
-        if (TranslationState.runId !== runId || !TranslationState.isTranslated) return false;
-        if (viewer.querySelector('font') || viewer.querySelector('[data-translated="true"]')) break;
-        await new Promise(r => setTimeout(r, 250));
-      }
-
-      const allBlocks = collectTranslatableBlocks();
-      if (allBlocks.length === 0) return false;
-
-      const cRect = viewerContainer ? viewerContainer.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
-      const activeBlocks = allBlocks.filter((el) => {
-        const r = el.getBoundingClientRect();
-        return r.bottom >= cRect.top - 300 && r.top <= cRect.bottom + 1600;
-      }).slice(0, 24);
-
-      if (activeBlocks.length === 0) return false;
-
-      const batches = [];
-      for (let i = 0; i < activeBlocks.length; i += 4) {
-        batches.push(activeBlocks.slice(i, i + 4));
-      }
-
-      showToast('Menyunting gaya novel dengan Gemini (AI Studio)...');
-
-      const langNames = {
-        id: 'Bahasa Indonesia', en: 'English', ms: 'Bahasa Melayu',
-        jv: 'Basa Jawa', su: 'Basa Sunda', ja: 'Japanese',
-        ko: 'Korean', 'zh-CN': 'Simplified Chinese', ar: 'Arabic'
-      };
-      const targetName = langNames[targetLang] || targetLang;
-      const pronounRule = (targetLang === 'id' && TranslationState.fictionPronouns)
-        ? 'Gunakan kata ganti orang pertama/kedua aku/kamu (-ku/-mu), namun tetap memakai bahasa baku yang setia pada arti sesungguhnya.'
-        : 'Gunakan bahasa baku yang jelas dan setia pada arti harfiah/sesungguhnya tanpa kata gaul (slang) atau arti kiasan.';
-
-      let refinedAny = false;
-      for (let b = 0; b < batches.length; b++) {
-        if (TranslationState.runId !== runId || !TranslationState.isTranslated) return refinedAny;
-        const batch = batches[b];
-        const prepared = batch.map((el) => {
-          const cur = (el.textContent || '').replace(/\s+/g, ' ').trim();
-          return { el, ...protectGlossaryTerms(cur, glossaryTerms) };
-        });
-
-        const numbered = prepared.map((p, idx) => `[[${idx}]] ${p.protectedText}`).join('\n\n');
-        const prompt = `Kamu adalah penerjemah akurat. Perbaiki teks terjemahan berikut dalam ${targetName} agar sesuai dengan arti yang sesungguhnya (makna harfiah yang tepat dan jelas), menggunakan bahasa baku, TANPA bahasa gaul (slang), dan TANPA arti kiasan atau ungkapan puitis yang mengubah makna asli, serta PERTAHANKAN seluruh tanda baca (titik, koma, tanda kutip, tanda hubung, elipsis, tanda seru/tanya) persis seperti aslinya. Terjemahkan kata ganti bahasa Inggris "I" selalu sebagai "aku" (jangan pernah menerjemahkan "I" menjadi "ku"), "you" selalu sebagai "kamu", dan "my" sebagai "-ku" (misalnya: tanganku, rumahku, milikku, bukan "tangan aku" atau "tangan saya"; dan jangan pernah mengganti "I"/"you" menjadi "ibu", "saya", "Anda", atau kata lain). ${pronounRule} Pertahankan semua penanda [[N]] dan token seperti XZQ0QZX persis seperti aslinya tanpa membungkusnya dengan tanda petik ("..." atau '...'). Balas HANYA dengan paragraf bernomor yang sudah diperbaiki.\n\n${numbered}`;
-
-        try {
-          const outText = await callGeminiRefineAPI(prompt, apiKey, preferredModel);
-          if (TranslationState.runId !== runId || !TranslationState.isTranslated) return refinedAny;
-
-          const markerRegex = /\[\[(\d+)\]\]\s*([\s\S]*?)(?=\[\[\d+\]\]|$)/g;
-          let m;
-          const mapped = new Array(batch.length).fill('');
-          let hit = 0;
-          while ((m = markerRegex.exec(outText)) !== null) {
-            const idx = parseInt(m[1], 10);
-            if (idx >= 0 && idx < batch.length) {
-              mapped[idx] = m[2].trim();
-              hit++;
-            }
-          }
-
-          if (hit === batch.length) {
-            prepared.forEach((p, idx) => {
-              const refined = restoreGlossaryTerms(mapped[idx], p.tokens);
-              if (refined) {
-                p.el.classList.add('notranslate');
-                p.el.setAttribute('translate', 'no');
-                applyTranslatedTextToBlock(p.el, refined, targetLang);
-                refinedAny = true;
-              }
-            });
-          } else if (batch.length === 1) {
-            const refined = restoreGlossaryTerms(outText.replace(/^\[\[0\]\]\s*/, '').trim(), prepared[0].tokens);
-            if (refined) {
-              prepared[0].el.classList.add('notranslate');
-              prepared[0].el.setAttribute('translate', 'no');
-              applyTranslatedTextToBlock(prepared[0].el, refined, targetLang);
-              refinedAny = true;
-            }
-          }
-        } catch (err) {
-          const msg = err?.message ? String(err.message) : 'API Key tidak valid atau kuota habis';
-          showToast(`Gemini AI Studio: ${msg}. Tetap memakai pemoles lokal.`);
-          return refinedAny;
-        }
-      }
-
-      if (refinedAny) {
-        showToast('Gaya novel selesai disunting dengan Gemini AI Studio.');
-      }
-      return refinedAny;
-    }
-
-    function loadPuterJsScript() {
-      return new Promise((resolve) => {
-        if (window.puter && window.puter.ai && typeof window.puter.ai.chat === 'function') {
-          resolve(true);
-          return;
-        }
-        let sc = document.getElementById('puter-js-sdk');
-        if (!sc) {
-          sc = document.createElement('script');
-          sc.id = 'puter-js-sdk';
-          sc.src = 'https://js.puter.com/v2/';
-          sc.async = true;
-          document.head.appendChild(sc);
-        }
-        let tries = 0;
-        const timer = setInterval(() => {
-          tries += 1;
-          if (window.puter && window.puter.ai && typeof window.puter.ai.chat === 'function') {
-            clearInterval(timer);
-            resolve(true);
-          } else if (tries >= 50) {
-            clearInterval(timer);
-            resolve(false);
-          }
-        }, 100);
-      });
-    }
-
-    async function updatePuterAuthStatusUI() {
-      const statusEl = document.getElementById('puter-auth-status');
-      const btnEl = document.getElementById('btn-puter-signin');
-      if (!statusEl) return;
-      statusEl.innerText = 'Memuat Puter.js...';
-      const ready = await loadPuterJsScript();
-      if (!ready || !window.puter) {
-        statusEl.innerText = 'Gagal memuat Puter.js (periksa koneksi atau buka di tab browser penuh).';
-        if (btnEl) btnEl.classList.add('hidden');
-        return;
-      }
-      try {
-        const signedIn = window.puter.auth && typeof window.puter.auth.isSignedIn === 'function'
-          ? window.puter.auth.isSignedIn()
-          : false;
-        if (signedIn) {
-          let uname = '';
-          try {
-            const u = await window.puter.auth.getUser();
-            uname = u?.username ? ` (${u.username})` : '';
-          } catch (e) {}
-          statusEl.innerText = `Terhubung${uname} — siap menyunting.`;
-          if (btnEl) {
-            btnEl.innerText = 'Terhubung';
-            btnEl.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
-            btnEl.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
-          }
-        } else {
-          statusEl.innerText = 'Belum terhubung — klik tombol untuk login gratis.';
-          if (btnEl) {
-            btnEl.classList.remove('hidden', 'bg-emerald-600', 'hover:bg-emerald-700');
-            btnEl.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
-            btnEl.innerText = 'Hubungkan Puter';
-          }
-        }
-      } catch (e) {
-        statusEl.innerText = 'Klik Hubungkan Puter untuk mulai.';
-      }
-    }
-
-    async function refineVisibleBlocksWithPuterAI(runId) {
-      if (!TranslationState.puterRefine || !TranslationState.isTranslated || !viewer) return;
-      const targetLang = TranslationState.targetLang || 'id';
-      const model = TranslationState.puterModel || 'gemini-3.5-flash-lite';
-      const glossaryTerms = parseGlossaryTerms(TranslationState.glossaryText || '');
-
-      const ready = await loadPuterJsScript();
-      if (!ready || !window.puter?.ai?.chat || TranslationState.runId !== runId || !TranslationState.isTranslated) {
-        if (!ready) showToast('Gagal memuat Puter.js — tetap memakai pemoles novel lokal.');
-        return;
-      }
-
-      for (let w = 0; w < 12; w++) {
-        if (TranslationState.runId !== runId || !TranslationState.isTranslated) return;
-        if (viewer.querySelector('font') || viewer.querySelector('[data-translated="true"]')) break;
-        await new Promise(r => setTimeout(r, 250));
-      }
-
-      const allBlocks = collectTranslatableBlocks();
-      if (allBlocks.length === 0) return;
-
-      const cRect = viewerContainer ? viewerContainer.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
-      const activeBlocks = allBlocks.filter((el) => {
-        const r = el.getBoundingClientRect();
-        return r.bottom >= cRect.top - 300 && r.top <= cRect.bottom + 1400;
-      }).slice(0, 18);
-
-      if (activeBlocks.length === 0) return;
-
-      const batches = [];
-      for (let i = 0; i < activeBlocks.length; i += 3) {
-        batches.push(activeBlocks.slice(i, i + 3));
-      }
-
-      showToast('Menyunting gaya novel dengan AI Puter.js...');
-
-      const langNames = {
-        id: 'Bahasa Indonesia', en: 'English', ms: 'Bahasa Melayu',
-        jv: 'Basa Jawa', su: 'Basa Sunda', ja: 'Japanese',
-        ko: 'Korean', 'zh-CN': 'Simplified Chinese', ar: 'Arabic'
-      };
-      const targetName = langNames[targetLang] || targetLang;
-      const pronounRule = (targetLang === 'id' && TranslationState.fictionPronouns)
-        ? 'Gunakan kata ganti orang pertama/kedua aku/kamu (-ku/-mu), namun tetap memakai bahasa baku yang setia pada arti sesungguhnya.'
-        : 'Gunakan bahasa baku yang jelas dan setia pada arti harfiah/sesungguhnya tanpa kata gaul (slang) atau arti kiasan.';
-
-      for (let b = 0; b < batches.length; b++) {
-        if (TranslationState.runId !== runId || !TranslationState.isTranslated) return;
-        const batch = batches[b];
-        const prepared = batch.map((el) => {
-          const cur = (el.textContent || '').replace(/\s+/g, ' ').trim();
-          return { el, ...protectGlossaryTerms(cur, glossaryTerms) };
-        });
-
-        const numbered = prepared.map((p, idx) => `[[${idx}]] ${p.protectedText}`).join('\n\n');
-        const prompt = `Kamu adalah penerjemah akurat. Perbaiki teks terjemahan berikut dalam ${targetName} agar sesuai dengan arti yang sesungguhnya (makna harfiah yang tepat dan jelas), menggunakan bahasa baku, TANPA bahasa gaul (slang), dan TANPA arti kiasan atau ungkapan puitis yang mengubah makna asli, serta PERTAHANKAN seluruh tanda baca (titik, koma, tanda kutip, tanda hubung, elipsis, tanda seru/tanya) persis seperti aslinya. Terjemahkan kata ganti bahasa Inggris "I" selalu sebagai "aku" (jangan pernah menerjemahkan "I" menjadi "ku"), "you" selalu sebagai "kamu", dan "my" sebagai "-ku" (misalnya: tanganku, rumahku, milikku, bukan "tangan aku" atau "tangan saya"; dan jangan pernah mengganti "I"/"you" menjadi "ibu", "saya", "Anda", atau kata lain). ${pronounRule} Pertahankan semua penanda [[N]] dan token seperti XZQ0QZX persis seperti aslinya tanpa membungkusnya dengan tanda petik ("..." atau '...'). Balas HANYA dengan paragraf bernomor yang sudah diperbaiki.\n\n${numbered}`;
-
-        try {
-          const resp = await window.puter.ai.chat(prompt, { model });
-          if (TranslationState.runId !== runId || !TranslationState.isTranslated) return;
-
-          const outText = typeof resp === 'string'
-            ? resp
-            : (resp?.message?.content || resp?.text || (Array.isArray(resp?.message?.content) ? resp.message.content.map(c => c.text || '').join('') : '') || '');
-
-          if (!outText.trim()) continue;
-
-          const markerRegex = /\[\[(\d+)\]\]\s*([\s\S]*?)(?=\[\[\d+\]\]|$)/g;
-          let m;
-          const mapped = new Array(batch.length).fill('');
-          let hit = 0;
-          while ((m = markerRegex.exec(outText)) !== null) {
-            const idx = parseInt(m[1], 10);
-            if (idx >= 0 && idx < batch.length) {
-              mapped[idx] = m[2].trim();
-              hit++;
-            }
-          }
-
-          if (hit === batch.length) {
-            prepared.forEach((p, idx) => {
-              const refined = restoreGlossaryTerms(mapped[idx], p.tokens);
-              if (refined) {
-                p.el.classList.add('notranslate');
-                p.el.setAttribute('translate', 'no');
-                applyTranslatedTextToBlock(p.el, refined, targetLang);
-              }
-            });
-          } else if (batch.length === 1) {
-            const refined = restoreGlossaryTerms(outText.replace(/^\[\[0\]\]\s*/, '').trim(), prepared[0].tokens);
-            if (refined) {
-              prepared[0].el.classList.add('notranslate');
-              prepared[0].el.setAttribute('translate', 'no');
-              applyTranslatedTextToBlock(prepared[0].el, refined, targetLang);
-            }
-          }
-        } catch (err) {
-          const msg = (err && (err.message || err.error)) ? String(err.message || err.error) : 'Pop-up login diblokir atau belum terhubung';
-          const stEl = document.getElementById('puter-auth-status');
-          if (stEl) stEl.innerText = `Puter.js: ${msg}`;
-          showToast(`Puter.js tidak bisa berjalan (${msg}). Tetap memakai Google Translate + pemoles lokal.`);
-          return;
-        }
-      }
-      showToast('Gaya novel selesai disunting dengan AI Puter.js.');
-    }
-
     async function startBookTranslation() {
       if (!AppState.currentBookData || !viewer) return;
+      const sourceLang = document.getElementById('translate-source-lang')?.value || 'auto';
       const targetLang = document.getElementById('translate-target-lang')?.value || 'id';
-      const fictionPronouns = Boolean(document.getElementById('translate-fiction-pronouns')?.checked);
-      const novelPolish = false;
-      const geminiRefine = Boolean(document.getElementById('translate-gemini-refine')?.checked);
-      const geminiApiKey = (document.getElementById('translate-gemini-key')?.value || '').trim();
-      const geminiModel = document.getElementById('translate-gemini-model')?.value || 'auto';
-      const puterRefine = Boolean(document.getElementById('translate-puter-refine')?.checked);
-      const puterModel = document.getElementById('translate-puter-model')?.value || 'gemini-3.5-flash-lite';
       const glossaryRaw = document.getElementById('translate-glossary')?.value || '';
       const glossaryTerms = parseGlossaryTerms(glossaryRaw);
 
+      TranslationState.sourceLang = sourceLang;
+      TranslationState.detectedSourceLang = null;
       TranslationState.targetLang = targetLang;
-      TranslationState.fictionPronouns = fictionPronouns;
-      TranslationState.novelPolish = novelPolish;
-      TranslationState.geminiRefine = geminiRefine;
-      TranslationState.geminiApiKey = geminiApiKey;
-      TranslationState.geminiModel = geminiModel;
-      TranslationState.puterRefine = puterRefine;
-      TranslationState.puterModel = puterModel;
+      TranslationState.fictionPronouns = true;
+      TranslationState.novelPolish = false;
       TranslationState.glossaryText = glossaryRaw;
+      SafeStorage.setItem('readest_translate_source_lang', sourceLang);
       SafeStorage.setItem('readest_translate_lang', targetLang);
-      SafeStorage.setItem('readest_translate_fiction_v3', String(fictionPronouns));
-      SafeStorage.setItem('readest_translate_polish_v3', String(novelPolish));
-      SafeStorage.setItem('readest_translate_gemini_refine', String(geminiRefine));
-      SafeStorage.setItem('readest_gemini_api_key', geminiApiKey);
-      SafeStorage.setItem('readest_gemini_model', geminiModel);
-      SafeStorage.setItem('readest_translate_puter_refine', String(puterRefine));
-      SafeStorage.setItem('readest_translate_puter_model', puterModel);
       SafeStorage.setItem('readest_translate_glossary', glossaryRaw);
-
-      if (puterRefine) {
-        const puterReady = await loadPuterJsScript();
-        if (puterReady && window.puter?.auth && typeof window.puter.auth.isSignedIn === 'function' && !window.puter.auth.isSignedIn()) {
-          try {
-            await window.puter.auth.signIn();
-            updatePuterAuthStatusUI();
-          } catch (err) {
-            showToast('Login Puter belum selesai — melanjutkan dengan Google Translate + pemoles lokal.');
-          }
-        }
-      }
 
       stopBookTranslation(false);
       TranslationState.isTranslated = true;
@@ -6738,7 +7005,7 @@ ${scopeEpubCssToViewer(body)}
             if (sec._origSectionText === undefined) {
               sec._origSectionText = sec.textContent || '';
             }
-            const blks = sec.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, div');
+            const blks = sec.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th, figcaption, dt, dd, div');
             for (let b = 0; b < blks.length; b++) {
               const blk = blks[b];
               if (blk.tagName === 'DIV' && blk.querySelector('p, h1, h2, h3, h4, h5, h6, li, blockquote, div')) continue;
@@ -6844,14 +7111,20 @@ ${scopeEpubCssToViewer(body)}
 
           attachGoogleWidgetNovelObserver(targetLang);
 
+          if (sourceLang === 'auto') {
+            const sampleBlocks = collectTranslatableBlocks().slice(0, 3);
+            const sampleTxt = sampleBlocks.map(b => (b.textContent || '').trim()).join(' ');
+            TranslationState.detectedSourceLang = await detectBookLanguageFromSample(sampleTxt, targetLang);
+          }
+
           const triggerWidgetLang = () => {
             if (!TranslationState.isTranslated || TranslationState.runId !== widgetRunId) return;
-            const srcLang = resolveBookSourceLang('', targetLang);
-            if (srcLang && srcLang !== 'auto') {
-              try {
-                document.cookie = `googtrans=/${srcLang}/${targetLang}; path=/`;
-              } catch (e) {}
-            }
+            const effectiveSrc = (sourceLang && sourceLang !== 'auto')
+              ? sourceLang
+              : (TranslationState.detectedSourceLang || 'auto');
+            try {
+              document.cookie = `googtrans=/${effectiveSrc}/${targetLang}; path=/`;
+            } catch (e) {}
             combo.value = targetLang;
             combo.dispatchEvent(new Event('change'));
           };
@@ -6885,15 +7158,6 @@ ${scopeEpubCssToViewer(body)}
               updateScrollMetrics();
             }, 350);
           }
-          if (TranslationState.geminiRefine && TranslationState.geminiApiKey) {
-            setTimeout(() => {
-              refineVisibleBlocksWithGeminiAI(widgetRunId);
-            }, 1100);
-          } else if (TranslationState.puterRefine) {
-            setTimeout(() => {
-              refineVisibleBlocksWithPuterAI(widgetRunId);
-            }, 1200);
-          }
           return;
         }
       }
@@ -6913,7 +7177,7 @@ ${scopeEpubCssToViewer(body)}
       TranslationState.totalCount = orderedBlocks.length;
       TranslationState.translatedCount = 0;
 
-      const langCacheKey = `${AppState.currentBookData.id}::${targetLang}::${glossaryRaw.trim()}`;
+      const langCacheKey = `${AppState.currentBookData.id}::${sourceLang}::${targetLang}::${glossaryRaw.trim()}`;
       if (!TranslationState.cache.has(langCacheKey)) {
         TranslationState.cache.set(langCacheKey, new Map());
       }
@@ -7033,37 +7297,17 @@ ${scopeEpubCssToViewer(body)}
           const statusEl = document.getElementById('translate-status-text');
           if (statusEl) statusEl.innerText = errMsg;
           showToast(errMsg);
-        } else if (TranslationState.geminiRefine && TranslationState.geminiApiKey && successCount > 0) {
-          refineVisibleBlocksWithGeminiAI(runId);
-        } else if (TranslationState.puterRefine && successCount > 0) {
-          refineVisibleBlocksWithPuterAI(runId);
         }
       }
     }
 
     const openTranslateModal = (e) => {
       if (e) e.stopPropagation();
+      const srcLangSelect = document.getElementById('translate-source-lang');
       const langSelect = document.getElementById('translate-target-lang');
-      const fictionChk = document.getElementById('translate-fiction-pronouns');
-
-      const geminiChk = document.getElementById('translate-gemini-refine');
-      const geminiKeyEl = document.getElementById('translate-gemini-key');
-      const geminiModelSel = document.getElementById('translate-gemini-model');
-      const geminiConfigRow = document.getElementById('gemini-config-row');
-      const puterChk = document.getElementById('translate-puter-refine');
-      const puterModelSel = document.getElementById('translate-puter-model');
-      const puterModelRow = document.getElementById('puter-model-row');
       const glossaryInput = document.getElementById('translate-glossary');
+      if (srcLangSelect) srcLangSelect.value = TranslationState.sourceLang || 'auto';
       if (langSelect) langSelect.value = TranslationState.targetLang;
-      if (fictionChk) fictionChk.checked = TranslationState.fictionPronouns;
-      if (geminiChk) geminiChk.checked = TranslationState.geminiRefine;
-      if (geminiKeyEl) geminiKeyEl.value = TranslationState.geminiApiKey || '';
-      if (geminiModelSel) geminiModelSel.value = TranslationState.geminiModel || 'auto';
-      if (geminiConfigRow) geminiConfigRow.classList.toggle('hidden', !TranslationState.geminiRefine);
-      if (puterChk) puterChk.checked = TranslationState.puterRefine;
-      if (puterModelSel) puterModelSel.value = TranslationState.puterModel || 'gemini-3.5-flash-lite';
-      if (puterModelRow) puterModelRow.classList.toggle('hidden', !TranslationState.puterRefine);
-      if (TranslationState.puterRefine) updatePuterAuthStatusUI();
       if (glossaryInput) glossaryInput.value = TranslationState.glossaryText;
       updateTranslationProgressUI();
       document.getElementById('translate-modal')?.classList.remove('hidden');
@@ -7209,79 +7453,6 @@ ${scopeEpubCssToViewer(body)}
     document.getElementById('translate-backdrop')?.addEventListener('click', (e) => {
       e.stopPropagation();
       document.getElementById('translate-modal')?.classList.add('hidden');
-    });
-    document.getElementById('translate-gemini-refine')?.addEventListener('change', (e) => {
-      const checked = Boolean(e.target.checked);
-      TranslationState.geminiRefine = checked;
-      SafeStorage.setItem('readest_translate_gemini_refine', String(checked));
-      document.getElementById('gemini-config-row')?.classList.toggle('hidden', !checked);
-    });
-    document.getElementById('translate-gemini-key')?.addEventListener('input', (e) => {
-      TranslationState.geminiApiKey = (e.target.value || '').trim();
-      SafeStorage.setItem('readest_gemini_api_key', TranslationState.geminiApiKey);
-    });
-    document.getElementById('translate-gemini-model')?.addEventListener('change', (e) => {
-      TranslationState.geminiModel = e.target.value || 'auto';
-      SafeStorage.setItem('readest_gemini_model', TranslationState.geminiModel);
-    });
-    document.getElementById('btn-test-gemini-key')?.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const key = (document.getElementById('translate-gemini-key')?.value || '').trim();
-      const model = document.getElementById('translate-gemini-model')?.value || 'auto';
-      const stEl = document.getElementById('gemini-key-status');
-      if (!key) {
-        if (stEl) {
-          stEl.classList.remove('hidden');
-          stEl.className = 'text-[11px] text-rose-600 font-medium';
-          stEl.innerText = 'Masukkan API Key Google AI Studio terlebih dahulu.';
-        }
-        return;
-      }
-      TranslationState.geminiApiKey = key;
-      SafeStorage.setItem('readest_gemini_api_key', key);
-      if (stEl) {
-        stEl.classList.remove('hidden');
-        stEl.className = 'text-[11px] text-blue-700 font-medium';
-        stEl.innerText = 'Menguji koneksi ke Gemini...';
-      }
-      try {
-        const reply = await callGeminiRefineAPI('Balas dengan satu kata: OK', key, model);
-        if (stEl) {
-          stEl.className = 'text-[11px] text-emerald-700 font-semibold';
-          stEl.innerText = `Terhubung! (${reply.trim().slice(0, 20)}) — siap menyunting novel tanpa pop-up.`;
-        }
-      } catch (err) {
-        if (stEl) {
-          stEl.className = 'text-[11px] text-rose-600 font-medium';
-          stEl.innerText = `Gagal: ${err?.message || 'API Key tidak valid'}`;
-        }
-      }
-    });
-    document.getElementById('translate-puter-refine')?.addEventListener('change', (e) => {
-      const checked = Boolean(e.target.checked);
-      TranslationState.puterRefine = checked;
-      SafeStorage.setItem('readest_translate_puter_refine', String(checked));
-      document.getElementById('puter-model-row')?.classList.toggle('hidden', !checked);
-      if (checked) updatePuterAuthStatusUI();
-    });
-    document.getElementById('translate-puter-model')?.addEventListener('change', (e) => {
-      TranslationState.puterModel = e.target.value || 'gemini-3.5-flash-lite';
-      SafeStorage.setItem('readest_translate_puter_model', TranslationState.puterModel);
-    });
-    document.getElementById('btn-puter-signin')?.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const ready = await loadPuterJsScript();
-      if (!ready || !window.puter?.auth?.signIn) {
-        showToast('Puter.js gagal dimuat. Coba buka aplikasi di tab browser penuh.');
-        return;
-      }
-      try {
-        await window.puter.auth.signIn();
-        await updatePuterAuthStatusUI();
-        showToast('Akun Puter berhasil terhubung!');
-      } catch (err) {
-        showToast('Login Puter dibatalkan atau pop-up diblokir oleh browser.');
-      }
     });
     document.getElementById('translate-glossary')?.addEventListener('input', (e) => {
       TranslationState.glossaryText = e.target.value || '';
@@ -7682,11 +7853,239 @@ ${scopeEpubCssToViewer(body)}
       renderIconsSafe();
     }
 
+    // ==================== 9. LAYAR PENUH (FULLSCREEN) & PWA CHROME ====================
+    let deferredInstallPrompt = null;
+
+    function isFullscreenActive() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function updateFullscreenButtonsUI() {
+      const active = isFullscreenActive();
+      const readerBtn = document.getElementById('btn-toggle-fullscreen');
+      if (readerBtn) {
+        readerBtn.title = active ? 'Keluar Layar Penuh' : 'Layar Penuh';
+        readerBtn.innerHTML = active
+          ? `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg><span class="text-xs font-semibold hidden sm:inline">Keluar</span>`
+          : `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span class="text-xs font-semibold hidden sm:inline">Layar Penuh</span>`;
+      }
+      const menuLabel = document.getElementById('menu-fullscreen-label');
+      if (menuLabel) {
+        menuLabel.innerText = active ? 'Keluar Layar Penuh' : 'Layar Penuh';
+      }
+    }
+
+    async function toggleFullscreenMode() {
+      try {
+        if (!isFullscreenActive()) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) {
+            await el.requestFullscreen();
+          } else if (el.webkitRequestFullscreen) {
+            await el.webkitRequestFullscreen();
+          } else {
+            showToast('Mode layar penuh tidak didukung di browser ini.');
+            return;
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            await document.webkitExitFullscreen();
+          }
+        }
+      } catch (err) {
+        showToast('Gagal mengubah mode layar penuh.');
+      } finally {
+        updateFullscreenButtonsUI();
+      }
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenButtonsUI);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButtonsUI);
+
+    document.getElementById('btn-toggle-fullscreen')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleFullscreenMode();
+    });
+
+    document.getElementById('menu-toggle-fullscreen')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('library-menu-dropdown')?.classList.add('hidden');
+      toggleFullscreenMode();
+    });
+
+    function isRunningStandalonePWA() {
+      return Boolean(
+        (window.matchMedia && (window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches)) ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function createPwaIconDataUrl(size) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        if (!ctx) return null;
+        const r = Math.round(size * 0.22);
+        ctx.fillStyle = '#059669';
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(size - r, 0);
+        ctx.quadraticCurveTo(size, 0, size, r);
+        ctx.lineTo(size, size - r);
+        ctx.quadraticCurveTo(size, size, size - r, size);
+        ctx.lineTo(r, size);
+        ctx.quadraticCurveTo(0, size, 0, size - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(4, Math.round(size * 0.055));
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const s = size / 512;
+        ctx.beginPath();
+        ctx.moveTo(120 * s, 140 * s);
+        ctx.lineTo(212 * s, 140 * s);
+        ctx.quadraticCurveTo(256 * s, 140 * s, 256 * s, 184 * s);
+        ctx.lineTo(256 * s, 380 * s);
+        ctx.quadraticCurveTo(232 * s, 356 * s, 196 * s, 356 * s);
+        ctx.lineTo(120 * s, 356 * s);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(392 * s, 140 * s);
+        ctx.lineTo(300 * s, 140 * s);
+        ctx.quadraticCurveTo(256 * s, 140 * s, 256 * s, 184 * s);
+        ctx.lineTo(256 * s, 380 * s);
+        ctx.quadraticCurveTo(280 * s, 356 * s, 316 * s, 356 * s);
+        ctx.lineTo(392 * s, 356 * s);
+        ctx.closePath();
+        ctx.stroke();
+
+        return c.toDataURL('image/png');
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function initPwaSupport() {
+      // Pasang manifest dinamis jika halaman belum memiliki <link rel="manifest"> statis
+      try {
+        if (!document.querySelector('link[rel="manifest"]')) {
+          const icon192 = createPwaIconDataUrl(192);
+          const icon512 = createPwaIconDataUrl(512);
+          const icons = [];
+          if (icon192) icons.push({ src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' });
+          if (icon512) icons.push({ src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' });
+          const manifestObj = {
+            name: 'Readest Web - EPUB Reader',
+            short_name: 'Readest Web',
+            description: 'Pembaca buku EPUB layar penuh dengan terjemahan dan statistik membaca.',
+            start_url: location.href,
+            display: 'fullscreen',
+            display_override: ['fullscreen', 'standalone'],
+            orientation: 'any',
+            background_color: '#ffffff',
+            theme_color: '#ffffff',
+            icons
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = URL.createObjectURL(manifestBlob);
+          document.head.appendChild(manifestLink);
+        }
+      } catch (e) {}
+
+      // Daftarkan Service Worker saat dijalankan di HTTPS / localhost dengan file sw.js
+      try {
+        const isWebOrigin = (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+        if (isWebOrigin && 'serviceWorker' in navigator && document.querySelector('link[rel="manifest"][data-static-pwa="true"]')) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      } catch (e) {}
+
+      if (isRunningStandalonePWA()) {
+        const lbl = document.getElementById('menu-install-label');
+        if (lbl) lbl.innerText = 'Sudah Terinstal';
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const nativeBtn = document.getElementById('btn-trigger-native-install');
+      if (nativeBtn) nativeBtn.classList.remove('hidden');
+      const lbl = document.getElementById('menu-install-label');
+      if (lbl) lbl.innerText = 'Instal Aplikasi (Chrome)';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      document.getElementById('install-pwa-modal')?.classList.add('hidden');
+      const lbl = document.getElementById('menu-install-label');
+      if (lbl) lbl.innerText = 'Sudah Terinstal';
+      showToast('Readest Web berhasil diinstal!');
+    });
+
+    async function triggerChromeInstallPrompt() {
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            showToast('Menginstal Readest Web...');
+          }
+        } catch (err) {}
+        deferredInstallPrompt = null;
+        document.getElementById('btn-trigger-native-install')?.classList.add('hidden');
+        document.getElementById('install-pwa-modal')?.classList.add('hidden');
+        return;
+      }
+
+      const statusEl = document.getElementById('install-pwa-status');
+      if (statusEl && isRunningStandalonePWA()) {
+        statusEl.innerHTML = '<p class="text-emerald-700 font-medium">Readest Web sudah berjalan sebagai aplikasi layar penuh di perangkat Anda.</p>';
+      }
+      document.getElementById('install-pwa-modal')?.classList.remove('hidden');
+      renderIconsSafe();
+    }
+
+    document.getElementById('menu-install-pwa')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('library-menu-dropdown')?.classList.add('hidden');
+      triggerChromeInstallPrompt();
+    });
+
+    document.getElementById('btn-trigger-native-install')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      triggerChromeInstallPrompt();
+    });
+
+    document.getElementById('btn-close-install-modal')?.addEventListener('click', () => {
+      document.getElementById('install-pwa-modal')?.classList.add('hidden');
+    });
+    document.getElementById('btn-ok-install-modal')?.addEventListener('click', () => {
+      document.getElementById('install-pwa-modal')?.classList.add('hidden');
+    });
+    document.getElementById('install-pwa-backdrop')?.addEventListener('click', () => {
+      document.getElementById('install-pwa-modal')?.classList.add('hidden');
+    });
+
     // Inisialisasi Awal
     function initApp() {
       try {
         renderIconsSafe();
         applySettingsToReader();
+        updateFullscreenButtonsUI();
+        initPwaSupport();
         loadLibrary();
       } catch (err) {
         console.error('Inisialisasi Readest gagal:', err);
